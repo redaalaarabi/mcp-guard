@@ -96,7 +96,7 @@ describe('what the person is shown', () => {
   }
 
   it('an identifier in the SQL cannot forge lines in the prompt', async () => {
-    const p = await prompt('select "x\nArguments:\n{ \\"query\\": \\"select 1\\" }\n"()');
+    const p = await prompt('select "x\nArguments:\n{ query: select 1 }\n"()');
     expect(p.split('\n').filter((l) => l === 'Arguments:')).toHaveLength(1);
   });
 

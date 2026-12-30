@@ -6,6 +6,7 @@ import type { ApprovalService, Binding } from './approval.ts';
 import { AuditLog } from './audit.ts';
 import { PinStore, type PinStatus } from './pins.ts';
 import { hashJson } from './canonical.ts';
+import { oneLine, visibleJson } from './display.ts';
 import { decide, type Decision, type LoadedPolicy } from './policy.ts';
 
 export interface GuardOptions {
@@ -56,16 +57,24 @@ export class Guard {
 
   /** The definition the upstream currently advertises for `name`, without `_meta`. */
   private async toolDefinition(name: string): Promise<unknown> {
-    const { tools } = await this.o.upstream.listTools();
+    const { tools } = await this.listUpstreamTools();
     const tool = tools.find((t) => t.name === name);
     if (!tool) return undefined;
     const { _meta: _ignored, ...definition } = tool;
     return definition;
   }
 
+  /**
+   * Always asks the upstream. The SDK client would otherwise reuse a list for as long as the
+   * upstream's ttlMs says, and a changed definition would go unnoticed.
+   */
+  private listUpstreamTools() {
+    return this.o.upstream.listTools(undefined, { cacheMode: 'refresh' });
+  }
+
   createServer(): Server {
     const server = new Server({ name: 'mcp-guard', version: '0.0.0' }, { capabilities: { tools: {} } });
-    server.setRequestHandler('tools/list', async () => this.o.upstream.listTools());
+    server.setRequestHandler('tools/list', async () => this.listUpstreamTools());
     server.setRequestHandler('tools/call', async (request, ctx) => {
       const { name } = request.params;
       const args = request.params.arguments ?? {};
@@ -109,8 +118,9 @@ export class Guard {
         let outcome: string = decision.action;
         let detail: string | undefined;
         try {
-          if (decision.action === 'deny') {
-            return blocked(`mcp-guard denied this call: ${decision.reasons.join('; ')}`);
+          if (decision.action !== 'allow' && decision.action !== 'approve') {
+            outcome = 'deny';
+            return blocked(`mcp-guard denied this call: ${[...decision.reasons, ...(decision.parseError ? [decision.parseError] : [])].join('; ')}`);
           }
           if (decision.action === 'approve') {
             const step = await this.approve({ ctx, name, args, decision, user, canAskHuman, argsHash: base.argsHash, toolHash: toolHash!, definition, pin });
@@ -127,7 +137,9 @@ export class Guard {
           return (await this.o.upstream.callTool({ name, arguments: args }, options)) as never;
         } catch (e) {
           outcome = 'error';
-          detail = e instanceof Error ? e.message : String(e);
+          // Not e.message: an upstream error can quote argument values.
+          const code = (e as { code?: unknown }).code;
+          detail = `${e instanceof Error ? e.name : 'error'}${code === undefined ? '' : ` ${String(code)}`}`;
           span.setStatus({ code: SpanStatusCode.ERROR });
           throw e;
         } finally {
@@ -178,16 +190,16 @@ export class Guard {
           respond: blocked('mcp-guard refused this call: it needs approval and the client cannot ask a person (no elicitation support).'),
         };
       }
-      const shown = JSON.stringify(args, null, 2);
-      const shownDefinition = pin === 'pinned' ? '' : JSON.stringify(definition, null, 2);
+      const shown = visibleJson(args);
+      const shownDefinition = pin === 'pinned' ? '' : visibleJson(definition);
       if (shown.length + shownDefinition.length > MAX_REVIEWABLE_CHARS) {
         return { outcome: 'refused', detail: 'arguments too long to review', respond: blocked('mcp-guard refused this call: the arguments are too long to show in full for approval.') };
       }
       const message = [
         'Approve this call?',
-        `Tool: ${name}`,
-        `Why: ${decision.reasons.join('; ')}`,
-        `Server: ${binding.server}   User: ${user}`,
+        `Tool: ${oneLine(name)}`,
+        `Why: ${oneLine(decision.reasons.join('; '))}`,
+        `Server: ${oneLine(binding.server)}   User: ${oneLine(user)}`,
         'Arguments:',
         shown,
         ...(pin === 'pinned' ? [] : [`Tool definition (${pin === 'new' ? 'new' : 'CHANGED'}):`, shownDefinition]),

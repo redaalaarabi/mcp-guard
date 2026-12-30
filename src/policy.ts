@@ -52,7 +52,10 @@ export interface Decision {
   action: Action;
   /** Set for SQL tools. */
   effect?: Effect | 'deny';
+  /** Safe to log: no argument values. */
   reasons: string[];
+  /** Parser message, for the caller only. It can quote the SQL, so it is never logged. */
+  parseError?: string;
   statements?: Classification['statements'];
 }
 
@@ -61,10 +64,12 @@ export async function decide(
   tool: string,
   args: Record<string, unknown> | undefined,
 ): Promise<Decision> {
-  const sqlArg = policy.sqlTools[tool];
+  // Own properties only: a tool can be named "constructor" or "toString".
+  const sqlArg = Object.hasOwn(policy.sqlTools, tool) ? policy.sqlTools[tool] : undefined;
   if (sqlArg === undefined) {
-    const action = policy.tools[tool] ?? policy.defaultToolAction;
-    return { action, reasons: [policy.tools[tool] ? `tool rule: ${action}` : `default tool action: ${action}`] };
+    const rule = Object.hasOwn(policy.tools, tool) ? policy.tools[tool] : undefined;
+    const action = rule ?? policy.defaultToolAction;
+    return { action, reasons: [rule ? `tool rule: ${action}` : `default tool action: ${action}`] };
   }
   const sql = args?.[sqlArg];
   if (typeof sql !== 'string') {
@@ -72,7 +77,7 @@ export async function decide(
   }
   const c = await classify(sql);
   if (c.effect === 'deny') {
-    return { action: 'deny', effect: 'deny', reasons: [`SQL does not parse: ${c.error ?? 'unknown error'}`], statements: [] };
+    return { action: 'deny', effect: 'deny', reasons: ['SQL does not parse'], parseError: c.error, statements: [] };
   }
   const action = policy.effects[c.effect];
   const reasons = c.statements.flatMap((s) => s.reasons);
