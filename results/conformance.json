@@ -16,6 +16,9 @@
       "passed": 4,
       "failed": 3,
       "other": 1,
+      "otherStatuses": [
+        "SKIPPED: sep-2549-resources-read-caching-hints"
+      ],
       "failures": [
         {
           "check": "sep-2549-prompts-list-caching-hints",
@@ -36,6 +39,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "completion-complete",
@@ -48,6 +52,7 @@
       "passed": 2,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     },
     {
@@ -55,6 +60,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "sep-2322-elicitation-incomplete",
@@ -67,6 +73,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "sep-2322-list-roots-incomplete",
@@ -79,6 +86,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "sep-2322-sampling-incomplete",
@@ -91,6 +99,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "sep-2322-respect-client-capabilities",
@@ -103,6 +112,7 @@
       "passed": 2,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     },
     {
@@ -110,6 +120,9 @@
       "passed": 1,
       "failed": 0,
       "other": 1,
+      "otherStatuses": [
+        "WARNING: sep-2322-missing-response-rerequests"
+      ],
       "failures": []
     },
     {
@@ -117,6 +130,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "sep-2322-multi-round-r1",
@@ -129,6 +143,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "sep-2322-multiple-inputs-incomplete",
@@ -141,6 +156,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "sep-2322-non-tool-incomplete",
@@ -153,6 +169,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "sep-2322-request-state-incomplete",
@@ -165,6 +182,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "sep-2322-result-type-included",
@@ -177,6 +195,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "sep-2322-reject-tampered-state",
@@ -189,6 +208,7 @@
       "passed": 2,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     },
     {
@@ -196,6 +216,10 @@
       "passed": 1,
       "failed": 0,
       "other": 2,
+      "otherStatuses": [
+        "WARNING: sep-2322-validate-input-responses",
+        "WARNING: sep-2322-error-on-protocol-error"
+      ],
       "failures": []
     },
     {
@@ -203,6 +227,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "prompts-get-embedded-resource",
@@ -215,6 +240,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "prompts-get-simple",
@@ -227,6 +253,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "prompts-get-with-args",
@@ -239,6 +266,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "prompts-get-with-image",
@@ -251,6 +279,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "prompts-list",
@@ -263,6 +292,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "resources-list",
@@ -275,6 +305,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "resources-read-binary",
@@ -287,6 +318,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "resources-read-text",
@@ -299,6 +331,7 @@
       "passed": 1,
       "failed": 1,
       "other": 0,
+      "otherStatuses": [],
       "failures": [
         {
           "check": "resources-templates-read",
@@ -311,6 +344,10 @@
       "passed": 2,
       "failed": 0,
       "other": 2,
+      "otherStatuses": [
+        "WARNING: sep-2164-error-code",
+        "WARNING: sep-2164-data-uri"
+      ],
       "failures": []
     },
     {
@@ -318,6 +355,9 @@
       "passed": 1,
       "failed": 0,
       "other": 1,
+      "otherStatuses": [
+        "INFO: server-sse-streams-functional"
+      ],
       "failures": []
     },
     {
@@ -325,6 +365,10 @@
       "passed": 26,
       "failed": 2,
       "other": 2,
+      "otherStatuses": [
+        "SKIPPED: sep-2575-server-sends-prompts-list-changed-on-subscription",
+        "SKIPPED: sep-2575-server-sends-tools-list-changed-on-subscription"
+      ],
       "failures": [
         {
           "check": "sep-2575-server-rejects-undeclared-capability",
@@ -341,6 +385,7 @@
       "passed": 2,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     },
     {
@@ -348,6 +393,7 @@
       "passed": 2,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     },
     {
@@ -355,6 +401,7 @@
       "passed": 2,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     },
     {
@@ -362,6 +409,7 @@
       "passed": 2,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     },
     {
@@ -369,6 +417,7 @@
       "passed": 2,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     },
     {
@@ -376,6 +425,7 @@
       "passed": 2,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     },
     {
@@ -383,6 +433,7 @@
       "passed": 2,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     },
     {
@@ -390,6 +441,7 @@
       "passed": 4,
       "failed": 0,
       "other": 0,
+      "otherStatuses": [],
       "failures": []
     }
   ]

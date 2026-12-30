@@ -91,6 +91,7 @@ const scenarios = readdirSync(out)
       passed: checks.filter((c) => c.status === 'SUCCESS').length,
       failed: failures.length,
       other: checks.filter((c) => c.status !== 'SUCCESS' && c.status !== 'FAILURE').length,
+      otherStatuses: checks.filter((c) => c.status !== 'SUCCESS' && c.status !== 'FAILURE').map((c) => `${c.status}: ${c.id}`),
       failures,
     };
   });

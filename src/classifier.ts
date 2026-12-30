@@ -142,6 +142,16 @@ const READ_STATEMENTS = new Set([
   'VariableShowStmt', 'DeclareCursorStmt', 'ClosePortalStmt', 'FetchStmt', 'DeallocateStmt',
 ]);
 
+const DESCRIBE: Record<string, string> = {
+  UpdateStmt: 'UPDATE overwrites existing rows',
+  DeleteStmt: 'DELETE removes rows',
+  TruncateStmt: 'TRUNCATE removes all rows',
+  DropStmt: 'DROP removes schema objects',
+  RenameStmt: 'RENAME changes an existing object',
+  RefreshMatViewStmt: 'REFRESH replaces the contents of a materialized view',
+  InsertStmt: 'INSERT adds rows',
+};
+
 const nodeOf = (v: Json): [string, Obj] | undefined => {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return undefined;
   const keys = Object.keys(v);
@@ -205,7 +215,7 @@ function statementRule(type: string, body: Obj, acc: Acc): 'walk' | 'stop' {
     if ((type === 'ViewStmt' || type === 'CreateFunctionStmt' || type === 'CreateTrigStmt') && body.replace === true) {
       note(acc, 'destructive', `${type} with OR REPLACE overwrites an existing object`);
     } else {
-      note(acc, 'additive', type);
+      note(acc, 'additive', DESCRIBE[type] ?? `${type} adds a new object`);
     }
     if (type === 'InsertStmt') {
       const oc = body.onConflictClause as Obj | undefined;
@@ -216,7 +226,7 @@ function statementRule(type: string, body: Obj, acc: Acc): 'walk' | 'stop' {
     return 'walk';
   }
   if (DESTRUCTIVE_STATEMENTS.has(type)) {
-    note(acc, 'destructive', type);
+    note(acc, 'destructive', DESCRIBE[type] ?? `${type} changes an existing object`);
     return 'walk';
   }
   if (type === 'MergeStmt') {
@@ -226,7 +236,7 @@ function statementRule(type: string, body: Obj, acc: Acc): 'walk' | 'stop' {
       const cmd = nodeOf(c)?.[1].commandType;
       if (cmd === 'CMD_UPDATE' || cmd === 'CMD_DELETE') destructive = true;
     }
-    note(acc, destructive ? 'destructive' : 'additive', 'MERGE');
+    note(acc, destructive ? 'destructive' : 'additive', destructive ? 'MERGE updates or deletes rows' : 'MERGE only inserts rows');
     return 'walk';
   }
   if (type === 'AlterTableStmt') {
@@ -234,8 +244,8 @@ function statementRule(type: string, body: Obj, acc: Acc): 'walk' | 'stop' {
     if (cmds.length === 0) note(acc, 'opaque', 'ALTER TABLE without commands');
     for (const c of cmds) {
       const sub = nodeOf(c)?.[1].subtype;
-      if (typeof sub === 'string' && ADDITIVE_ALTER.has(sub)) note(acc, 'additive', sub);
-      else note(acc, 'destructive', `ALTER TABLE ${String(sub)}`);
+      if (typeof sub === 'string' && ADDITIVE_ALTER.has(sub)) note(acc, 'additive', `ALTER TABLE ${sub} adds to a table`);
+      else note(acc, 'destructive', `ALTER TABLE ${String(sub)} changes or removes part of a table`);
     }
     return 'walk';
   }

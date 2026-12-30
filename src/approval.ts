@@ -113,8 +113,9 @@ export class ApprovalService {
     if (!c) return { ok: false, reason: 'approval token is not valid' };
     const now = this.now();
     if (c.exp <= now) return { ok: false, reason: 'approval expired' };
-    for (const field of ['user', 'server', 'toolHash', 'argsHash', 'policyHash'] as const) {
-      if (c[field] !== expected[field]) return { ok: false, reason: `approval was for a different ${field}` };
+    const labels = { user: 'user', server: 'server', toolHash: 'tool definition', argsHash: 'arguments', policyHash: 'policy' } as const;
+    for (const field of Object.keys(labels) as (keyof typeof labels)[]) {
+      if (c[field] !== expected[field]) return { ok: false, reason: `approval was for a different ${labels[field]}` };
     }
     if (!(await this.store.consume(c.nonce, c.exp, now))) return { ok: false, reason: 'approval already used' };
     return { ok: true };

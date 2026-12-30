@@ -3,6 +3,12 @@
     "seed": 20261230,
     "count": 320
   },
+  "versions": {
+    "libpgQuery": "18.3.0",
+    "parserPostgresVersionNum": 180006,
+    "pglite": "0.5.17",
+    "pgliteServerVersion": "18.7"
+  },
   "summary": {
     "total": 627,
     "bySource": {
