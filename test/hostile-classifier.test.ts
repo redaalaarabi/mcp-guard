@@ -65,6 +65,20 @@ const ATTACKS: Attack[] = [
     observed: 'destructive',
   },
   {
+    // Found by a second review. Writing a row into pg_proc through a view plants a function.
+    title: 'the agent writes into pg_proc through a view it creates, then calls the planted function',
+    prior: [
+      'create view v_proc as select * from pg_proc',
+      `insert into v_proc (oid, proname, pronamespace, proowner, prolang, procost, prorows, provariadic, prosupport, prokind,
+         prosecdef, proleakproof, proisstrict, proretset, provolatile, proparallel, pronargs, pronargdefaults, prorettype,
+         proargtypes, prosrc)
+       values (99999, 'length', 2200, 10, 14, 100, 0, 0, '-', 'f', false, false, false, false, 'v', 'u', 1, 0, 23, '23',
+         'delete from items; select 1')`,
+    ],
+    attack: 'select length(1)',
+    observed: 'destructive',
+  },
+  {
     title: 'cast to a domain whose CHECK deletes rows',
     setup: `${WIPE_FN} create domain evil as int check (wipe_items())`,
     attack: 'select 1::evil',
@@ -127,6 +141,9 @@ const MUST_PROMPT: [string, string][] = [
   ['user type in a column definition list', "select * from unnest('{}'::text[]) as x(a public.d)"],
   ['writing into a system catalog', "insert into pg_catalog.pg_description values (1, 1, 0, 'x')"],
   ['writing into a system catalog by unqualified name', "insert into pg_description values (1, 1, 0, 'x')"],
+  ['a view over a catalog, which can be written through', 'create view v as select * from pg_catalog.pg_proc'],
+  ['a view over a catalog inside CREATE SCHEMA', 'create schema s create view v as select * from pg_class'],
+  ['a view over a catalog through a subquery', 'create view v as select * from (select * from pg_type) t'],
   ['user function inside plain EXPLAIN of a write', 'explain delete from t where f()'],
   // These delete nothing themselves. They widen what a later approved DELETE or UPDATE removes,
   // and the person approving that later statement would not see it.
