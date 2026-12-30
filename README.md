@@ -23,7 +23,7 @@ Every `tools/call` goes through this pipeline: tool pin, effect classification, 
    - `read`: only allowlisted node types, operators, functions and built-in types.
    - `additive`: adds rows or objects. Existing rows and objects stay as they are.
    - `destructive`: can remove or overwrite existing rows or schema objects.
-   - `opaque`: the effect cannot be decided from the statement. `DO`, `CALL`, `EXECUTE`, `GRANT`, `COPY`, `ROLLBACK`, most `SET`, unknown functions, operators, types and node types land here. So do statements that install code which runs later (`CREATE FUNCTION`, `CREATE TRIGGER`, `CREATE EXTENSION`, range types), writes to system catalogs, foreign keys with `CASCADE` or `SET NULL` added to an existing table, and a quote after a backslash, which reads differently when `standard_conforming_strings` is off.
+   - `opaque`: the effect cannot be decided from the statement. `DO`, `CALL`, `EXECUTE`, `GRANT`, `COPY`, `ROLLBACK`, most `SET`, unknown functions, operators, types and node types land here. So do statements that install code which runs later (`CREATE FUNCTION`, `CREATE TRIGGER`, `CREATE EXTENSION`, range types), writes to system catalogs and views over them, foreign keys with `CASCADE` or `SET NULL` added to an existing table, and a quote after a backslash, which reads differently when `standard_conforming_strings` is off.
    - Input that does not parse is denied, and so is input with a NUL byte or an unpaired surrogate.
    - A multi-statement call takes the worst class.
 3. **Policy** (`src/policy.ts`). A JSON file maps each class to `allow`, `approve` or `deny`, names which tools take SQL and in which argument, and sets rules for other tools.
@@ -38,7 +38,7 @@ By default the guard serves tools only. The policy can pass more through:
 "relay": { "resources": true, "prompts": true, "completion": true, "inputRequired": true }
 ```
 
-- `resources`, `prompts` and `completion` are not classified and need no approval. Reads and `prompts/get` are audited. Turn them on only for an upstream whose resources and prompts you trust: a resource that runs SQL from its URI would bypass the classifier.
+- `resources`, `prompts` and `completion` are not classified and need no approval. `resources/read`, `prompts/get` and completion requests are audited; list requests are not. Turn them on only for an upstream whose resources and prompts you trust: a resource that runs SQL from its URI would bypass the classifier.
 - `inputRequired` passes on the upstream's questions (elicitation, sampling and roots), limited to what the agent declared. An elicitation message is prefixed with the upstream's name so it cannot pass for the guard's approval prompt. A question comes only after the guard has let the call through. The answer travels with a new single-use token bound to the same user, server, definition, arguments and policy, and the upstream's own `requestState` is sealed inside it. Answers that arrive without that token are dropped and the upstream asks again. A client that follows the specification always echoes the `requestState` it was given. The conformance suite's `input-required-result-ignore-extra-params` warning comes from this: that scenario sends answers on a first call, with no `requestState`.
 - A question the upstream asks can change what an approved call does. The approval covers the call's arguments, not what the person or the model answers later.
 
