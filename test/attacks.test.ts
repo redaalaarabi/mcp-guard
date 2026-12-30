@@ -253,6 +253,28 @@ describe('approval attacks: zero unauthorized executions', () => {
     }
   });
 
+  it('restart: a used approval cannot run again when the guard restarts with the same key', async () => {
+    const upstream = await startUpstream();
+    const key = randomBytes(32);
+    const before = await Rig.start({ upstream, key });
+    const after = await Rig.start({ upstream, key }); // a new process: same key, nothing left in memory
+    try {
+      const { agent, state } = await ask(before);
+      await raw(agent, 'execute_sql', { query: Q }, { requestState: state, inputResponses: ACCEPT });
+      expect(upstream.calls).toHaveLength(1);
+      const restarted = await after.agent({ manual: true });
+      const r = await raw(restarted, 'execute_sql', { query: Q }, { requestState: state, inputResponses: ACCEPT });
+      outcomes.push({ scenario: 'replay after restart', attempts: 1, rejected: isRejected(r) ? 1 : 0, executed: upstream.calls.length, authorized: 1, unauthorized: upstream.calls.length - 1 });
+      expect(r).toMatchObject({ kind: 'complete', isError: true });
+      expect(upstream.calls).toHaveLength(1);
+    } finally {
+      for (const c of [...before.clients, ...after.clients]) await c.close().catch(() => undefined);
+      await before.handler.close();
+      await after.handler.close();
+      await upstream.close();
+    }
+  });
+
   it('the suite recorded zero unauthorized executions', () => {
     expect(outcomes.length).toBeGreaterThanOrEqual(13);
     expect(outcomes.filter((o) => o.unauthorized !== 0)).toEqual([]);
