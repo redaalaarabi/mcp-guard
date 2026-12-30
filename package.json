@@ -2,6 +2,7 @@
   "name": "mcp-guard-proxy",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "An MCP proxy that classifies SQL from the Postgres parse tree and binds approvals to the exact call.",
   "engines": {
