@@ -1,0 +1,51 @@
+{
+  "note": "In-process, in-memory fetch, no network. Differences are guard work only. The approval case includes the client answering instantly and two protocol round trips.",
+  "machine": {
+    "node": "v24.24.0",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cores": 8,
+    "platform": "linux"
+  },
+  "warmup": 200,
+  "runs": 2000,
+  "direct_read": {
+    "n": 2000,
+    "p50_ms": 0.235,
+    "p95_ms": 0.492,
+    "mean_ms": 0.301
+  },
+  "guard_read": {
+    "n": 2000,
+    "p50_ms": 0.785,
+    "p95_ms": 1.08,
+    "mean_ms": 0.886
+  },
+  "direct_destructive": {
+    "n": 2000,
+    "p50_ms": 0.158,
+    "p95_ms": 0.235,
+    "mean_ms": 0.193
+  },
+  "guard_destructive_with_approval": {
+    "n": 2000,
+    "p50_ms": 1.419,
+    "p95_ms": 1.83,
+    "mean_ms": 1.564
+  },
+  "classifier_only": {
+    "n": 2000,
+    "p50_ms": 0.014,
+    "p95_ms": 0.015,
+    "mean_ms": 0.014
+  },
+  "added": {
+    "read": {
+      "p50_ms": 0.55,
+      "p95_ms": 0.588
+    },
+    "destructive_with_approval": {
+      "p50_ms": 1.261,
+      "p95_ms": 1.595
+    }
+  }
+}

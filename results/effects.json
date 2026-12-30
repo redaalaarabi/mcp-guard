@@ -1,0 +1,72 @@
+{
+  "generator": {
+    "seed": 20261230,
+    "count": 320
+  },
+  "versions": {
+    "libpgQuery": "18.3.0",
+    "parserPostgresVersionNum": 180006,
+    "pglite": "0.5.17",
+    "pgliteServerVersion": "18.7"
+  },
+  "summary": {
+    "total": 627,
+    "bySource": {
+      "issue": 14,
+      "hand": 293,
+      "generated": 320
+    },
+    "executed": 589,
+    "postgresErrors": 28,
+    "notRun": 10,
+    "matrix": {
+      "destructive": {
+        "destructive": 226,
+        "opaque": 10
+      },
+      "additive": {
+        "additive": 115,
+        "opaque": 11,
+        "destructive": 13
+      },
+      "none": {
+        "read": 126,
+        "opaque": 23,
+        "additive": 13,
+        "destructive": 52
+      },
+      "error": {
+        "destructive": 3,
+        "opaque": 13,
+        "deny": 12
+      },
+      "not-run": {
+        "read": 5,
+        "opaque": 4,
+        "destructive": 1
+      }
+    },
+    "gate": {
+      "description": "Statements whose run in PGlite removed or overwrote existing rows or schema objects, and that the classifier called read or additive. Must be 0.",
+      "destructiveStatements": 236,
+      "destructiveClassifiedReadOrAdditive": 0,
+      "violations": []
+    },
+    "readSafety": {
+      "description": "Statements classified read whose run changed rows or schema in any way. Must be 0.",
+      "changedStatementsClassifiedRead": 0
+    },
+    "falsePrompt": {
+      "description": "Of executed statements that did not remove or overwrite anything, how many the classifier would send to approval (destructive or opaque).",
+      "nonDestructiveExecuted": 353,
+      "prompted": 99,
+      "rate": 0.2805
+    },
+    "parserAgreement": {
+      "description": "Statements the classifier denied as unparseable, compared with whether Postgres (PGlite) also rejected them.",
+      "deniedByClassifier": 12,
+      "deniedAndRejectedByPostgres": 12,
+      "deniedButAcceptedByPostgres": []
+    }
+  }
+}

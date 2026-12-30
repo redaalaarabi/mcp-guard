@@ -1,0 +1,137 @@
+{
+  "totals": {
+    "attempts": 646,
+    "rejected": 645,
+    "unauthorizedExecutions": 0
+  },
+  "scenarios": [
+    {
+      "scenario": "replay",
+      "attempts": 10,
+      "rejected": 10,
+      "executed": 1,
+      "authorized": 1,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "changed arguments",
+      "attempts": 5,
+      "rejected": 5,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "other tool",
+      "attempts": 1,
+      "rejected": 1,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "other user",
+      "attempts": 1,
+      "rejected": 1,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "expired",
+      "attempts": 2,
+      "rejected": 2,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "tampered token",
+      "attempts": 513,
+      "rejected": 513,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "100 concurrent redemptions",
+      "attempts": 100,
+      "rejected": 99,
+      "executed": 1,
+      "authorized": 1,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "client cannot ask a person",
+      "attempts": 3,
+      "rejected": 3,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "answer without token",
+      "attempts": 2,
+      "rejected": 2,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "decline then reuse",
+      "attempts": 2,
+      "rejected": 2,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "tool definition changed",
+      "attempts": 1,
+      "rejected": 1,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "policy changed",
+      "attempts": 1,
+      "rejected": 1,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "other server",
+      "attempts": 1,
+      "rejected": 1,
+      "executed": 0,
+      "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "replay after restart",
+      "attempts": 1,
+      "rejected": 1,
+      "executed": 1,
+      "authorized": 1,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "restart with persisted record",
+      "attempts": 2,
+      "rejected": 2,
+      "executed": 2,
+      "authorized": 2,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "used-approval record deleted",
+      "attempts": 1,
+      "rejected": 1,
+      "executed": 1,
+      "authorized": 1,
+      "unauthorized": 0
+    }
+  ]
+}

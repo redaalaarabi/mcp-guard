@@ -1,0 +1,5 @@
+{
+  "upstream": { "command": "node", "args": ["test/fixtures/upstream.ts"] },
+  "policy": { "version": 1, "pinTools": false, "sqlTools": { "execute_sql": "query" } },
+  "auditLog": "../../.tmp-cli-audit.jsonl"
+}

@@ -1,0 +1,21 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: WRITE_RESULTS=1 pnpm test
+      - name: README tables are generated from the committed results
+        run: node scripts/readme.ts
+      - name: Committed results and README match a fresh run
+        run: git diff --exit-code results/ README.md
