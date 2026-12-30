@@ -16,8 +16,17 @@ export interface Binding {
   policyHash: string;
 }
 
+/**
+ * approval: the guard asked a person and is waiting for the answer.
+ * continue: the guard forwarded the call, and the upstream asked for more input before finishing.
+ */
+export type Kind = 'approval' | 'continue';
+
 interface Claims extends Binding {
   v: 1;
+  kind: Kind;
+  /** The upstream's own requestState, for kind "continue". */
+  state?: string;
   /** Expiry, milliseconds since the epoch. */
   exp: number;
   nonce: string;
@@ -132,7 +141,7 @@ export class FileNonceStore implements NonceStore {
   }
 }
 
-export type Redemption = { ok: true } | { ok: false; reason: string };
+export type Redemption = { ok: true; kind: Kind; upstreamState?: string } | { ok: false; reason: string };
 
 export interface ApprovalOptions {
   /** 32-byte AES-256-GCM key. Every proxy instance that may redeem a token needs the same key. */
@@ -159,9 +168,19 @@ export class ApprovalService {
   }
 
   issue(binding: Binding, ttlSeconds: number): string {
+    return this.seal(binding, ttlSeconds, { kind: 'approval' });
+  }
+
+  /** For the next round of a call the guard has already let through. */
+  issueContinuation(binding: Binding, ttlSeconds: number, upstreamState?: string): string {
+    return this.seal(binding, ttlSeconds, { kind: 'continue', state: upstreamState });
+  }
+
+  private seal(binding: Binding, ttlSeconds: number, extra: Pick<Claims, 'kind' | 'state'>): string {
     const claims: Claims = {
       v: 1,
       ...binding,
+      ...extra,
       exp: this.now() + ttlSeconds * 1000,
       nonce: randomBytes(16).toString('base64url'),
     };
@@ -199,11 +218,11 @@ export class ApprovalService {
     if (!c) return { ok: false, reason: 'approval token is not valid' };
     const now = this.now();
     if (c.exp <= now) return { ok: false, reason: 'approval expired' };
-    const labels = { user: 'user', server: 'server', toolHash: 'tool definition', argsHash: 'arguments', policyHash: 'policy' } as const;
+    const labels = { user: 'a different user', server: 'a different server', toolHash: 'a different tool definition', argsHash: 'different arguments', policyHash: 'a different policy' } as const;
     for (const field of Object.keys(labels) as (keyof typeof labels)[]) {
-      if (c[field] !== expected[field]) return { ok: false, reason: `approval was for a different ${labels[field]}` };
+      if (c[field] !== expected[field]) return { ok: false, reason: `approval was for ${labels[field]}` };
     }
     if (!(await this.store.consume(c.nonce, c.exp, now))) return { ok: false, reason: 'approval already used' };
-    return { ok: true };
+    return { ok: true, kind: c.kind, ...(c.state === undefined ? {} : { upstreamState: c.state }) };
   }
 }

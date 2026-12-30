@@ -156,7 +156,7 @@ export class Rig {
 
 export type Raw =
   | { kind: 'input_required'; requestState: string; prompt: string }
-  | { kind: 'complete'; isError: boolean; text: string };
+  | { kind: 'complete'; isError: boolean; text: string; code?: number };
 
 /** Send a tools/call with explicit approval fields, the way a hostile or buggy client could. */
 export async function raw(
@@ -165,10 +165,15 @@ export async function raw(
   args: Record<string, unknown>,
   extra: { requestState?: string; inputResponses?: Record<string, unknown> } = {},
 ): Promise<Raw> {
-  const r = (await client.request(
-    { method: 'tools/call', params: { name, arguments: args, ...extra } } as never,
-    { allowInputRequired: true } as never,
-  )) as { resultType?: string; requestState?: string; inputRequests?: Record<string, { params?: { message?: string } }>; isError?: boolean; content?: { text: string }[] };
+  let r: { resultType?: string; requestState?: string; inputRequests?: Record<string, { params?: { message?: string } }>; isError?: boolean; content?: { text: string }[] };
+  try {
+    r = (await client.request({ method: 'tools/call', params: { name, arguments: args, ...extra } } as never, { allowInputRequired: true } as never)) as typeof r;
+  } catch (e) {
+    // A requestState that fails verification comes back as a JSON-RPC "invalid params" error.
+    const error = e as { code?: number; message: string };
+    if (error.code !== -32602) throw e;
+    return { kind: 'complete', isError: true, text: error.message, code: error.code };
+  }
   if (r.resultType === 'input_required') {
     return { kind: 'input_required', requestState: r.requestState ?? '', prompt: r.inputRequests?.approval?.params?.message ?? '' };
   }

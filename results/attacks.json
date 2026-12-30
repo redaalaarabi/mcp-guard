@@ -1,7 +1,7 @@
 {
   "totals": {
-    "attempts": 622,
-    "rejected": 621,
+    "attempts": 646,
+    "rejected": 645,
     "unauthorizedExecutions": 0
   },
   "scenarios": [
@@ -47,8 +47,8 @@
     },
     {
       "scenario": "tampered token",
-      "attempts": 489,
-      "rejected": 489,
+      "attempts": 513,
+      "rejected": 513,
       "executed": 0,
       "authorized": 0,
       "unauthorized": 0

@@ -113,9 +113,10 @@ out.push(
     `Checks passed: ${conformance.totals.checksPassed}. Checks failed: ${conformance.totals.checksFailed}. Warnings, skipped or info: ${conformance.totals.checksOther}. ` +
     `Scenarios run: ${conformance.totals.scenarios}. Scenarios with failures: ${conformance.totals.scenariosWithFailures}.\n`,
 );
-out.push(`Scenarios with failures: ${failed.map((x: any) => x.scenario).join(', ')}.\n`);
+out.push(failed.length ? `Scenarios with failures: ${failed.map((x: any) => x.scenario).join(', ')}.\n` : 'No scenario has a failed check.\n');
 const soft = conformance.scenarios.filter((x: any) => x.failed === 0 && x.other > 0);
-out.push(`Scenarios with no failure but with warnings, skipped or info checks (see results/conformance.json): ${soft.map((x: any) => x.scenario).join(', ')}.`);
+out.push('Warnings, skipped and info checks:\n');
+out.push(soft.map((x: any) => `- ${x.scenario}: ${x.otherStatuses.join(', ')}`).join('\n'));
 
 const block = out.join('\n');
 const readme = readFileSync('README.md', 'utf8');

@@ -30,6 +30,18 @@ Every `tools/call` goes through this pipeline: tool pin, effect classification, 
 4. **Bound approval** (`src/approval.ts`). When the policy says `approve`, the guard returns an MCP `input_required` result that asks the person, and puts an AES-256-GCM token in `requestState`. The token holds user, server, tool-definition hash, canonical argument hash, policy hash, expiry and a random nonce. On the retry the guard opens the token, checks every field against the call in front of it, and then consumes the nonce atomically. A used approval cannot be redeemed again, including after a restart: each record of used nonces has an identity that is authenticated into the tokens issued against it. With `MCP_GUARD_KEY` set, the record is a directory of files (`approvalDir`, default `.mcp-guard-approvals` next to the config), written to disk before the call is forwarded and shared safely by processes on one machine. Without the key, the record is in memory and pending approvals end with the process. The person is shown the tool name and the full arguments. If the client did not declare elicitation support, the call is refused.
 5. **Audit** (`src/audit.ts`). One JSONL record per decision and one OpenTelemetry span (`mcp_guard.decision`). Argument values are replaced by their type unless `auditArguments` is set.
 
+### Relaying other features
+
+By default the guard serves tools only. The policy can pass more through:
+
+```json
+"relay": { "resources": true, "prompts": true, "completion": true, "inputRequired": true }
+```
+
+- `resources`, `prompts` and `completion` are not classified and need no approval. Reads and `prompts/get` are audited. Turn them on only for an upstream whose resources and prompts you trust: a resource that runs SQL from its URI would bypass the classifier.
+- `inputRequired` passes on the upstream's questions (elicitation, sampling and roots), limited to what the agent declared. An elicitation message is prefixed with the upstream's name so it cannot pass for the guard's approval prompt. A question comes only after the guard has let the call through. The answer travels with a new single-use token bound to the same user, server, definition, arguments and policy, and the upstream's own `requestState` is sealed inside it. Answers that arrive without that token are dropped and the upstream asks again. A client that follows the specification always echoes the `requestState` it was given. The conformance suite's `input-required-result-ignore-extra-params` warning comes from this: that scenario sends answers on a first call, with no `requestState`.
+- A question the upstream asks can change what an approved call does. The approval covers the call's arguments, not what the person or the model answers later.
+
 It targets MCP specification 2026-07-28 (stateless requests, multi round-trip requests) with the official TypeScript SDK v2 packages `@modelcontextprotocol/server` and `@modelcontextprotocol/client`. [The v2 package README](https://www.npmjs.com/package/@modelcontextprotocol/server) says v2 implements that revision and replaces the v1 package `@modelcontextprotocol/sdk`.
 
 ## Use it
@@ -112,7 +124,7 @@ In documented scope, the Supabase detector let these destructive statements thro
 
 ### Approval attacks
 
-622 hostile or invalid requests across 16 scenarios. Unauthorized executions: 0.
+646 hostile or invalid requests across 16 scenarios. Unauthorized executions: 0.
 
 | Scenario | Attempts | Rejected | Upstream executions | Authorized | Unauthorized |
 |---|---|---|---|---|---|
@@ -121,7 +133,7 @@ In documented scope, the Supabase detector let these destructive statements thro
 | other tool | 1 | 1 | 0 | 0 | 0 |
 | other user | 1 | 1 | 0 | 0 | 0 |
 | expired | 2 | 2 | 0 | 0 | 0 |
-| tampered token | 489 | 489 | 0 | 0 | 0 |
+| tampered token | 513 | 513 | 0 | 0 | 0 |
 | 100 concurrent redemptions | 100 | 99 | 1 | 1 | 0 |
 | client cannot ask a person | 3 | 3 | 0 | 0 | 0 |
 | answer without token | 2 | 2 | 0 | 0 | 0 |
@@ -162,13 +174,17 @@ In-process, in-memory fetch, no network. Differences are guard work only. The ap
 
 ### MCP conformance suite
 
-@modelcontextprotocol/conformance 0.2.0, `conformance server --url <guard> (default active suite, latest spec release)`. The guard proxies tools only. Scenarios for resources, prompts, completion and upstream-originated input_required are expected to fail. The upstream is a fixture exposing the tool names the scenarios call.
+@modelcontextprotocol/conformance 0.2.0, `conformance server --url <guard> (default active suite, latest spec release)`. Run with pinTools off, defaultToolAction allow and every relay setting on. None of these are the defaults. The upstream is a fixture that offers the tools, resources and prompts the scenarios call.
 
-Checks passed: 79. Checks failed: 25. Warnings, skipped or info: 9. Scenarios run: 37. Scenarios with failures: 22.
+Checks passed: 117. Checks failed: 0. Warnings, skipped or info: 4. Scenarios run: 37. Scenarios with failures: 0.
 
-Scenarios with failures: caching, completion-complete, input-required-result-basic-elicitation, input-required-result-basic-list-roots, input-required-result-basic-sampling, input-required-result-capability-check, input-required-result-multi-round, input-required-result-multiple-input-requests, input-required-result-non-tool-request, input-required-result-request-state, input-required-result-result-type, input-required-result-tampered-state, prompts-get-embedded-resource, prompts-get-simple, prompts-get-with-args, prompts-get-with-image, prompts-list, resources-list, resources-read-binary, resources-read-text, resources-templates-read, server-stateless.
+No scenario has a failed check.
 
-Scenarios with no failure but with warnings, skipped or info checks (see results/conformance.json): input-required-result-missing-input-response, input-required-result-validate-input, sep-2164-resource-not-found, server-sse-multiple-streams.
+Warnings, skipped and info checks:
+
+- input-required-result-ignore-extra-params: WARNING: sep-2322-ignore-unexpected-params
+- server-sse-multiple-streams: INFO: server-sse-streams-functional
+- server-stateless: SKIPPED: sep-2575-server-sends-prompts-list-changed-on-subscription, SKIPPED: sep-2575-server-sends-tools-list-changed-on-subscription
 
 <!-- results:end -->
 
@@ -204,7 +220,7 @@ A least-privilege database role is still the real security boundary. A role that
 - The file record of used approvals is safe for processes on one machine with a local file system. Guards on several machines need a shared store with an atomic set-if-absent; `NonceStore` is the interface, and no such store is included.
 - Restoring an old copy of the approval directory brings back the same identity without the newer entries, so an approval used since that copy could be redeemed again until it expires (at most `approvalTtlSeconds`).
 - Pins are keyed by the server name the upstream reports about itself.
-- Only tools are proxied. Resources, prompts, completion, subscriptions and `input_required` results that originate in the upstream are not relayed. The conformance table lists the scenarios that fail for this reason.
+- Subscriptions and list-changed notifications are not relayed. Neither are server-initiated requests from a 2025-era upstream.
 - The CLI serves stdio only. HTTP mode is `serveHttp` in code, with static tokens, on loopback, without TLS or OAuth.
 - A real-model run (the optional item in the specification) is not implemented.
 

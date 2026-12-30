@@ -15,7 +15,7 @@ describe('approval token', () => {
   it('redeems once and then reports it as used', async () => {
     const svc = new ApprovalService({ key: randomBytes(32) });
     const token = svc.issue(binding, 60);
-    expect(await svc.redeem(token, binding)).toEqual({ ok: true });
+    expect(await svc.redeem(token, binding)).toEqual({ ok: true, kind: 'approval' });
     expect(await svc.redeem(token, binding)).toEqual({ ok: false, reason: 'approval already used' });
   });
 
@@ -23,7 +23,7 @@ describe('approval token', () => {
     const svc = new ApprovalService({ key: randomBytes(32) });
     const token = svc.issue(binding, 60);
     expect((await svc.redeem(token, { ...binding, argsHash: 'other' })).ok).toBe(false);
-    expect(await svc.redeem(token, binding)).toEqual({ ok: true });
+    expect((await svc.redeem(token, binding)).ok).toBe(true);
   });
 
   it('two instances with the same key and a shared store redeem a token once between them', async () => {

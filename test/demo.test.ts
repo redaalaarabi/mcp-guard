@@ -6,7 +6,7 @@ describe('demo', () => {
     const out = execFileSync('node', ['scripts/demo.ts'], { encoding: 'utf8' });
     expect(out).toContain('person declines -> mcp-guard: the call was not approved.');
     expect(out).toContain('approval already used');
-    expect(out).toContain('approval was for a different arguments');
+    expect(out).toContain('approval was for different arguments');
     expect(out).toMatch(/users:\s+\[\{"count":3\}\]/);
   });
 });

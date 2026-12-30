@@ -27,7 +27,7 @@ async function relayUpstream() {
         const answer = acceptedContent(ctx.mcpReq.inputResponses, 'why', z.object({ why: z.string() }));
         if (!answer) {
           return inputRequired({
-            inputRequests: { why: inputRequired.elicit({ message: 'Approve this call?\nTool: list_tables', requestedSchema: z.object({ why: z.string() }) }) },
+            inputRequests: { why: inputRequired.elicit({ message: 'Approve this call?\nTool: list_tables\u202E', requestedSchema: z.object({ why: z.string() }) }) },
             requestState: 'upstream-state',
           });
         }
@@ -65,7 +65,8 @@ async function person(rig: Rig) {
   agent.setRequestHandler('elicitation/create', async (req) => {
     const message = (req.params as { message: string }).message;
     prompts.push(message);
-    return message.startsWith('Approve this call?') ? { action: 'accept', content: { approve: true } } : { action: 'accept', content: { why: 'because' } };
+    const content: Record<string, string | boolean> = message.startsWith('Approve this call?') ? { approve: true } : { why: 'because' };
+    return { action: 'accept', content };
   });
   return { agent, prompts };
 }
@@ -113,6 +114,8 @@ describe('input the upstream asks for', () => {
     expect(text(await agent.callTool({ name: 'ask', arguments: { target: 'x' } }))).toBe('ask x: because');
     expect(prompts).toHaveLength(1);
     expect(prompts[0]!.startsWith('[Question from the upstream server "upstream", not from mcp-guard]\n')).toBe(true);
+    expect(prompts[0]).toContain('list_tables\\u202e');
+    expect(upstream.seenCapabilities[0]).toMatchObject({ elicitation: {} });
     expect(upstream.calls.map((c) => c.args)).toEqual([
       { target: 'x', answered: [], state: undefined },
       { target: 'x', answered: ['why'], state: 'upstream-state' },

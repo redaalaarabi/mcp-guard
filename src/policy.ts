@@ -28,6 +28,19 @@ export const PolicySchema = z.strictObject({
    * definition changes. The approval is part of the first call's approval prompt.
    */
   pinTools: z.boolean().default(true),
+  /**
+   * Upstream features to pass through besides tools. All off by default: none of them go through the
+   * classifier or need approval, and a resource or prompt can do whatever the upstream makes it do.
+   * inputRequired passes the upstream's questions (elicitation, sampling, roots) to the agent.
+   */
+  relay: z
+    .strictObject({
+      resources: z.boolean().default(false),
+      prompts: z.boolean().default(false),
+      completion: z.boolean().default(false),
+      inputRequired: z.boolean().default(false),
+    })
+    .prefault({}),
   /** How long an approval stays valid after it is requested. */
   approvalTtlSeconds: z.number().int().positive().max(3600).default(300),
 });
