@@ -281,12 +281,18 @@ function cascades(value: Json | undefined): boolean {
   return Object.values(value).some(cascades);
 }
 
-/** Writing rows into the system catalogs changes existing objects. */
-function writesCatalog(body: Obj): boolean {
-  const relation = body.relation as Obj | undefined;
+function isCatalog(relation: Obj | undefined): boolean {
   const schema = relation?.schemaname;
   if (schema === 'pg_catalog' || schema === 'information_schema') return true;
   return schema === undefined && String(relation?.relname).startsWith('pg_');
+}
+
+function readsCatalog(value: Json | undefined): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some(readsCatalog);
+  const node = nodeOf(value);
+  if (node?.[0] === 'RangeVar' && isCatalog(node[1])) return true;
+  return Object.values(value).some(readsCatalog);
 }
 
 function checkExplain(body: Obj, acc: Acc): boolean {
@@ -305,9 +311,12 @@ function checkExplain(body: Obj, acc: Acc): boolean {
 
 function statementRule(type: string, body: Obj, acc: Acc): 'walk' | 'stop' {
   if (type === 'SelectStmt') return 'walk';
-  if ((type === 'InsertStmt' || type === 'MergeStmt') && writesCatalog(body)) {
+  // Writing rows into the system catalogs changes existing objects, and can plant functions.
+  if ((type === 'InsertStmt' || type === 'MergeStmt') && isCatalog(body.relation as Obj | undefined)) {
     note(acc, 'opaque', 'writes to a system catalog');
   }
+  // A simple view can be written through, so an INSERT into it would not name the catalog.
+  if (type === 'ViewStmt' && readsCatalog(body.query)) note(acc, 'opaque', 'view over a system catalog');
   if (CODE_STATEMENTS.has(type)) {
     if (body.replace === true) note(acc, 'destructive', `${type} with OR REPLACE overwrites an existing object`);
     else note(acc, 'opaque', `${type} installs code that runs later`);
