@@ -1,27 +1,36 @@
 import type { Client } from '@modelcontextprotocol/client';
-import { Server } from '@modelcontextprotocol/server';
+import { acceptedContent, inputRequired, Server, type ServerContext } from '@modelcontextprotocol/server';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
+import * as z from 'zod/v4';
+import type { ApprovalService, Binding } from './approval.ts';
 import { AuditLog } from './audit.ts';
 import { hashJson } from './canonical.ts';
-import { decide, type LoadedPolicy } from './policy.ts';
+import { decide, type Decision, type LoadedPolicy } from './policy.ts';
 
 export interface GuardOptions {
   /** A connected client for the upstream MCP server. */
   upstream: Client;
   policy: LoadedPolicy;
   audit: AuditLog;
-  /** Who is calling. A fixed name, since stdio has no user. Default: "local". */
-  user?: string;
+  approvals: ApprovalService;
+  /** Who is calling: a fixed name, or a function of the request context. Default: auth client id, else "local". */
+  user?: string | ((ctx: ServerContext) => string);
 }
 
 const tracer = trace.getTracer('mcp-guard');
+
+/** Arguments longer than this are not shown to a human in full, so the call cannot be approved. */
+const MAX_REVIEWABLE_CHARS = 8000;
+
+const approvalAnswer = z.object({ approve: z.boolean().meta({ title: 'Approve this call' }) });
 
 type ToolResult = { content: { type: 'text'; text: string }[]; isError: true };
 const blocked = (text: string): ToolResult => ({ content: [{ type: 'text', text }], isError: true });
 
 /**
  * Pipeline per tools/call: effect classification -> policy -> approval -> forward -> audit.
- * Shared state lives here; `createServer()` returns a fresh protocol server per connection or request.
+ * Shared state (policy, approvals, audit) lives here. `createServer()` returns a fresh
+ * protocol server for each connection or request.
  */
 export class Guard {
   private readonly o: GuardOptions;
@@ -34,19 +43,37 @@ export class Guard {
     return this.o.upstream.getServerVersion()?.name ?? 'upstream';
   }
 
+  private userOf(ctx: ServerContext): string {
+    const u = this.o.user;
+    if (typeof u === 'function') return u(ctx);
+    return u ?? ctx.http?.authInfo?.clientId ?? 'local';
+  }
+
+  /** The definition the upstream currently advertises for `name`, without `_meta`. */
+  private async toolDefinition(name: string): Promise<unknown> {
+    const { tools } = await this.o.upstream.listTools();
+    const tool = tools.find((t) => t.name === name);
+    if (!tool) return undefined;
+    const { _meta: _ignored, ...definition } = tool;
+    return definition;
+  }
+
   createServer(): Server {
     const server = new Server({ name: 'mcp-guard', version: '0.0.0' }, { capabilities: { tools: {} } });
-    server.setRequestHandler('tools/list', async () => {
-      const list = await this.o.upstream.listTools();
-      return list;
-    });
-    server.setRequestHandler('tools/call', async (request) => {
+    server.setRequestHandler('tools/list', async () => this.o.upstream.listTools());
+    server.setRequestHandler('tools/call', async (request, ctx) => {
       const { name } = request.params;
       const args = request.params.arguments ?? {};
+      // 2026-07-28 requests carry client capabilities in the _meta envelope; older connections negotiate them at initialize.
+      const envelope = ctx.mcpReq.envelope as Record<string, { elicitation?: unknown } | undefined> | undefined;
+      const canAskHuman = Boolean(
+        envelope?.['io.modelcontextprotocol/clientCapabilities']?.elicitation ?? server.getClientCapabilities()?.elicitation,
+      );
       return tracer.startActiveSpan('mcp_guard.decision', async (span) => {
+        const user = this.userOf(ctx);
         const decision = await decide(this.o.policy, name, args);
         const base = {
-          user: this.o.user ?? 'local',
+          user,
           server: this.serverName,
           tool: name,
           effect: decision.effect,
@@ -57,21 +84,25 @@ export class Guard {
           statements: decision.statements?.map((s) => ({ effect: s.effect, reasons: s.reasons })),
         };
         let outcome: string = decision.action;
+        let detail: string | undefined;
         try {
           if (decision.action === 'deny') {
             return blocked(`mcp-guard denied this call: ${decision.reasons.join('; ')}`);
           }
           if (decision.action === 'approve') {
-            outcome = 'refused';
-            return blocked(`mcp-guard needs approval for this call (${decision.reasons.join('; ')}), and approvals are not available.`);
+            const step = await this.approve({ ctx, name, args, decision, user, canAskHuman, argsHash: base.argsHash });
+            outcome = step.outcome;
+            detail = step.detail;
+            if (step.respond) return step.respond as never;
           }
           return (await this.o.upstream.callTool({ name, arguments: args })) as never;
         } catch (e) {
           outcome = 'error';
+          detail = e instanceof Error ? e.message : String(e);
           span.setStatus({ code: SpanStatusCode.ERROR });
           throw e;
         } finally {
-          this.o.audit.record({ ...base, decision: outcome });
+          this.o.audit.record({ ...base, decision: outcome, ...(detail ? { detail } : {}) });
           span.setAttributes({
             'mcp_guard.tool': name,
             'mcp_guard.decision': outcome,
@@ -82,5 +113,73 @@ export class Guard {
       });
     });
     return server;
+  }
+
+  /**
+   * Approval step. Returns `respond` when the call must not be forwarded now (either a prompt for
+   * the human or a refusal). Returns no `respond` when a valid approval was redeemed.
+   */
+  private async approve(p: {
+    ctx: ServerContext;
+    name: string;
+    args: Record<string, unknown>;
+    decision: Decision;
+    user: string;
+    canAskHuman: boolean;
+    argsHash: string;
+  }): Promise<{ outcome: string; detail?: string; respond?: unknown }> {
+    const { ctx, name, args, decision, user, argsHash } = p;
+    const definition = await this.toolDefinition(name);
+    if (definition === undefined) {
+      return { outcome: 'deny', detail: 'tool not offered by upstream', respond: blocked(`mcp-guard denied this call: the upstream does not offer a tool named "${name}"`) };
+    }
+    const binding: Binding = {
+      user,
+      server: this.serverName,
+      toolHash: hashJson(definition),
+      argsHash,
+      policyHash: this.o.policy.hash,
+    };
+    const token = ctx.mcpReq.requestState<string>();
+
+    if (token === undefined) {
+      if (!p.canAskHuman) {
+        return {
+          outcome: 'refused',
+          detail: 'client cannot ask a human',
+          respond: blocked('mcp-guard refused this call: it needs approval and the client cannot ask a person (no elicitation support).'),
+        };
+      }
+      const shown = JSON.stringify(args, null, 2);
+      if (shown.length > MAX_REVIEWABLE_CHARS) {
+        return { outcome: 'refused', detail: 'arguments too long to review', respond: blocked('mcp-guard refused this call: the arguments are too long to show in full for approval.') };
+      }
+      const message = [
+        'Approve this call?',
+        `Tool: ${name}`,
+        `Why: ${decision.reasons.join('; ')}`,
+        `Server: ${binding.server}   User: ${user}`,
+        'Arguments:',
+        shown,
+      ].join('\n');
+      return {
+        outcome: 'approval_requested',
+        respond: inputRequired({
+          inputRequests: { approval: inputRequired.elicit({ message, requestedSchema: approvalAnswer }) },
+          requestState: this.o.approvals.issue(binding, this.o.policy.policy.approvalTtlSeconds),
+        }),
+      };
+    }
+
+    // The token is spent whatever the answer is, so a declined approval cannot be reused later.
+    const redeemed = await this.o.approvals.redeem(token, binding);
+    if (!redeemed.ok) {
+      return { outcome: 'approval_rejected', detail: redeemed.reason, respond: blocked(`mcp-guard rejected this approval: ${redeemed.reason}. Send the call again to get a new approval request.`) };
+    }
+    const answer = acceptedContent(ctx.mcpReq.inputResponses, 'approval', approvalAnswer);
+    if (answer?.approve !== true) {
+      return { outcome: 'declined', respond: blocked('mcp-guard: the call was not approved.') };
+    }
+    return { outcome: 'approved' };
   }
 }

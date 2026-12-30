@@ -3,6 +3,8 @@ import { dirname, resolve } from 'node:path';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import * as z from 'zod/v4';
+import { ApprovalService, parseKey } from './approval.ts';
+import { randomBytes } from 'node:crypto';
 import { AuditLog, fileSink } from './audit.ts';
 import { Guard } from './guard.ts';
 import { loadPolicy, PolicySchema } from './policy.ts';
@@ -43,5 +45,8 @@ export async function guardFromConfig(path: string): Promise<{ guard: Guard; clo
         });
   await upstream.connect(transport);
   const audit = new AuditLog(fileSink(resolve(dir, config.auditLog)), { includeArgs: config.auditArguments });
-  return { guard: new Guard({ upstream, policy, audit, user: config.user }), close: () => upstream.close() };
+  // Without MCP_GUARD_KEY the key is random, so approvals stop working when the process restarts.
+  const key = process.env.MCP_GUARD_KEY ? parseKey(process.env.MCP_GUARD_KEY) : randomBytes(32);
+  const approvals = new ApprovalService({ key });
+  return { guard: new Guard({ upstream, policy, audit, approvals, user: config.user }), close: () => upstream.close() };
 }

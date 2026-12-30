@@ -1,49 +1,32 @@
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { createMcpHandler } from '@modelcontextprotocol/server';
+import type { Client } from '@modelcontextprotocol/client';
 import { InMemorySpanExporter, BasicTracerProvider, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { trace } from '@opentelemetry/api';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AuditLog, type AuditRecord } from '../src/audit.ts';
-import { Guard } from '../src/guard.ts';
-import { loadPolicy } from '../src/policy.ts';
-import { startUpstream, type Upstream } from './helpers.ts';
+import type { AuditRecord } from '../src/audit.ts';
+import { Rig } from './helpers.ts';
 
-const policy = loadPolicy({
-  version: 1,
-  sqlTools: { execute_sql: 'query' },
-  tools: { list_tables: 'allow', delete_project: 'deny' },
-});
-
-let upstream: Upstream;
+let rig: Rig;
+let upstream: Rig['upstream'];
 let records: AuditRecord[];
 let agent: Client;
-let handlerClose: () => Promise<void>;
+const policy = { hash: '' };
 
 beforeEach(async () => {
-  upstream = await startUpstream();
-  records = [];
-  const audit = new AuditLog((l) => records.push(JSON.parse(l)));
-  const guard = new Guard({ upstream: upstream.client, policy, audit, user: 'alice' });
-  const handler = createMcpHandler(() => guard.createServer());
-  handlerClose = () => handler.close();
-  agent = new Client({ name: 'agent', version: '1' }, { versionNegotiation: { mode: 'auto' } });
-  await agent.connect(
-    new StreamableHTTPClientTransport(new URL('http://guard.test/mcp'), { fetch: (u, i) => handler.fetch(new Request(u, i)) }),
-  );
+  rig = await Rig.start();
+  upstream = rig.upstream;
+  records = rig.records;
+  policy.hash = rig.policy.hash;
+  agent = await rig.agent({ user: 'alice' });
 });
 
-afterEach(async () => {
-  await agent.close();
-  await handlerClose();
-  await upstream.close();
-});
+afterEach(() => rig.close());
 
 const text = (r: { content?: unknown }) => (r.content as { text: string }[])[0]!.text;
 
 describe('guard proxy', () => {
   it('lists the upstream tools', async () => {
     const tools = await agent.listTools();
-    expect(tools.tools.map((t) => t.name).sort()).toEqual(['delete_project', 'execute_sql', 'list_tables']);
+    expect(tools.tools.map((t) => t.name).sort()).toEqual(['admin_sql', 'delete_project', 'execute_sql', 'list_tables']);
   });
 
   it('forwards a read and returns the upstream result', async () => {
@@ -53,12 +36,12 @@ describe('guard proxy', () => {
     expect(records.at(-1)).toMatchObject({ decision: 'allow', effect: 'read', tool: 'execute_sql', user: 'alice', server: 'upstream' });
   });
 
-  it('does not forward a destructive statement when no approval is possible', async () => {
+  it('refuses a destructive statement when the client cannot ask a person', async () => {
     const r = await agent.callTool({ name: 'execute_sql', arguments: { query: 'delete from users' } });
     expect(r.isError).toBe(true);
     expect(upstream.calls).toHaveLength(0);
     expect(records.at(-1)).toMatchObject({ effect: 'destructive' });
-    expect(records.at(-1)!.decision).not.toBe('allow');
+    expect(records.at(-1)).toMatchObject({ decision: 'refused', detail: 'client cannot ask a human' });
   });
 
   it('does not forward SQL that does not parse', async () => {
@@ -83,6 +66,36 @@ describe('guard proxy', () => {
     expect(records[0]!.args).toEqual({ query: '[redacted string]' });
     expect(records[0]!.argsHash).toMatch(/^[0-9a-f]{64}$/);
     expect(records[0]!.policyHash).toBe(policy.hash);
+  });
+});
+
+describe('approval round trip', () => {
+  it('forwards a destructive call after a person approves it', async () => {
+    const asker = await rig.agent({ answer: 'accept' });
+    const r = await asker.callTool({ name: 'execute_sql', arguments: { query: 'delete from users where id = 1' } });
+    expect(r.isError).toBeFalsy();
+    expect(text(r)).toBe('ran: delete from users where id = 1');
+    expect(upstream.calls).toHaveLength(1);
+    expect(records.map((x) => x.decision)).toEqual(['approval_requested', 'approved']);
+  });
+
+  it('does not forward when the person declines', async () => {
+    const asker = await rig.agent({ answer: 'decline' });
+    const r = await asker.callTool({ name: 'execute_sql', arguments: { query: 'delete from users' } });
+    expect(r.isError).toBe(true);
+    expect(upstream.calls).toHaveLength(0);
+    expect(records.map((x) => x.decision)).toEqual(['approval_requested', 'declined']);
+  });
+
+  it('shows the person the tool and the exact arguments', async () => {
+    const manual = await rig.agent({ manual: true });
+    const { raw } = await import('./helpers.ts');
+    const first = await raw(manual, 'execute_sql', { query: 'truncate users' });
+    expect(first.kind).toBe('input_required');
+    if (first.kind === 'input_required') {
+      expect(first.prompt).toContain('Tool: execute_sql');
+      expect(first.prompt).toContain('truncate users');
+    }
   });
 });
 
