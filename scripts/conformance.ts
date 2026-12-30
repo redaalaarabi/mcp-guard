@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
@@ -13,6 +14,27 @@ import { AuditLog } from '../src/audit.ts';
 import { Guard } from '../src/guard.ts';
 import { serveHttp } from '../src/http.ts';
 import { loadPolicy } from '../src/policy.ts';
+
+async function addHeader(target: string, authorization: string): Promise<{ url: string; close: () => Promise<void> }> {
+  const { port, pathname } = new URL(target);
+  const forwarder = createServer((req, res) => {
+    const out = request({ host: '127.0.0.1', port, path: req.url, method: req.method, headers: { ...req.headers, authorization } }, (back) => {
+      res.writeHead(back.statusCode!, back.headers);
+      back.pipe(res);
+    });
+    out.on('error', () => res.destroy());
+    res.on('close', () => out.destroy());
+    req.pipe(out);
+  });
+  await new Promise<void>((resolve) => forwarder.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${(forwarder.address() as { port: number }).port}${pathname}`,
+    close: async () => {
+      forwarder.closeAllConnections();
+      await new Promise<void>((resolve) => forwarder.close(() => resolve()));
+    },
+  };
+}
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const WAV = 'UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
@@ -66,7 +88,11 @@ const guard = new Guard({
   audit: new AuditLog(() => undefined),
   approvals: new ApprovalService({ key: randomBytes(32) }),
 });
-const http = await serveHttp(guard, 0);
+// HTTP mode requires a token and the conformance CLI cannot send one, so a small forwarder on the
+// loopback address adds it. Every other header, including Host and Origin, is passed through.
+const token = randomBytes(32).toString('base64url');
+const guarded = await serveHttp(guard, { tokens: { conformance: token } });
+const http = await addHeader(guarded.url, `Bearer ${token}`);
 
 const out = mkdtempSync(join(tmpdir(), 'conformance-'));
 const bin = join(import.meta.dirname, '..', 'node_modules', '.bin', 'conformance');
@@ -76,6 +102,7 @@ child.stdout.on('data', (d) => (log += d));
 child.stderr.on('data', (d) => (log += d));
 await new Promise<void>((resolve) => child.on('close', () => resolve()));
 await http.close();
+await guarded.close();
 await upstream.close();
 await upstreamHandler.close();
 

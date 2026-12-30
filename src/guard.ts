@@ -17,7 +17,11 @@ export interface GuardOptions {
   approvals: ApprovalService;
   /** Approved tool definitions. Default: an in-memory store. */
   pins?: PinStore;
-  /** Who is calling: a fixed name, or a function of the request context. Default: auth client id, else "local". */
+  /**
+   * Who is calling. A function decides for itself. A string names the caller of transports with no
+   * authentication (stdio); an authenticated request is always recorded under its own identity.
+   * Default: "local".
+   */
   user?: string | ((ctx: ServerContext) => string);
 }
 
@@ -52,7 +56,7 @@ export class Guard {
   private userOf(ctx: ServerContext): string {
     const u = this.o.user;
     if (typeof u === 'function') return u(ctx);
-    return u ?? ctx.http?.authInfo?.clientId ?? 'local';
+    return ctx.http?.authInfo?.clientId ?? u ?? 'local';
   }
 
   /** The definition the upstream currently advertises for `name`, without `_meta`. */

@@ -64,7 +64,19 @@ MCP_GUARD_KEY=$(openssl rand -base64 32) node src/cli.ts guard.config.json
 }
 ```
 
-`upstream` can also be `{ "url": "https://..." }`. `policy` can be a path to a policy file instead. Without `MCP_GUARD_KEY` the approval key is random, so pending approvals stop working when the process restarts. `src/http.ts` serves the guard over Streamable HTTP on loopback with Host and Origin checks. It does no authentication.
+`upstream` can also be `{ "url": "https://..." }`. `policy` can be a path to a policy file instead. Without `MCP_GUARD_KEY` the approval key is random, so pending approvals stop working when the process restarts.
+
+Over Streamable HTTP, every request needs a bearer token and the token decides the user. HTTP mode is a function, not a CLI option:
+
+```ts
+import { guardFromConfig } from './src/config.ts';
+import { serveHttp } from './src/http.ts';
+
+const { guard } = await guardFromConfig('guard.config.json');
+await serveHttp(guard, { port: 3000, tokens: { alice: process.env.ALICE_TOKEN! } });
+```
+
+Tokens must be at least 32 characters and differ between users. These are static tokens, not the MCP OAuth authorization flow. There is no TLS, so the server listens on `127.0.0.1` only and checks the `Host` and `Origin` headers.
 
 ## Results
 
@@ -193,7 +205,7 @@ A least-privilege database role is still the real security boundary. A role that
 - Restoring an old copy of the approval directory brings back the same identity without the newer entries, so an approval used since that copy could be redeemed again until it expires (at most `approvalTtlSeconds`).
 - Pins are keyed by the server name the upstream reports about itself.
 - Only tools are proxied. Resources, prompts, completion, subscriptions and `input_required` results that originate in the upstream are not relayed. The conformance table lists the scenarios that fail for this reason.
-- The CLI serves stdio only. HTTP is available through `serveHttp` in code.
+- The CLI serves stdio only. HTTP mode is `serveHttp` in code, with static tokens, on loopback, without TLS or OAuth.
 - A real-model run (the optional item in the specification) is not implemented.
 
 ## Reproduce
