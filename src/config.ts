@@ -1,0 +1,47 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import * as z from 'zod/v4';
+import { AuditLog, fileSink } from './audit.ts';
+import { Guard } from './guard.ts';
+import { loadPolicy, PolicySchema } from './policy.ts';
+
+const ConfigSchema = z.strictObject({
+  upstream: z.union([
+    z.strictObject({ command: z.string(), args: z.array(z.string()).default([]), env: z.record(z.string(), z.string()).optional() }),
+    z.strictObject({ url: z.url() }),
+  ]),
+  /** The policy itself, or a path to a policy file relative to the config file. */
+  policy: z.union([PolicySchema, z.string()]),
+  /** JSONL audit file, relative to the config file. */
+  auditLog: z.string(),
+  /** Write argument values to the audit log. Default false: only their shape is written. */
+  auditArguments: z.boolean().default(false),
+  user: z.string().default('local'),
+});
+export type Config = z.infer<typeof ConfigSchema>;
+
+export function readConfig(path: string): { config: Config; dir: string } {
+  return { config: ConfigSchema.parse(JSON.parse(readFileSync(path, 'utf8'))), dir: dirname(resolve(path)) };
+}
+
+export async function guardFromConfig(path: string): Promise<{ guard: Guard; close: () => Promise<void> }> {
+  const { config, dir } = readConfig(path);
+  const policy = loadPolicy(
+    typeof config.policy === 'string' ? JSON.parse(readFileSync(resolve(dir, config.policy), 'utf8')) : config.policy,
+  );
+  const upstream = new Client({ name: 'mcp-guard', version: '0.0.0' }, { versionNegotiation: { mode: 'auto' } });
+  const transport =
+    'url' in config.upstream
+      ? new StreamableHTTPClientTransport(new URL(config.upstream.url))
+      : new StdioClientTransport({
+          command: config.upstream.command,
+          args: config.upstream.args,
+          env: config.upstream.env,
+          stderr: 'inherit',
+        });
+  await upstream.connect(transport);
+  const audit = new AuditLog(fileSink(resolve(dir, config.auditLog)), { includeArgs: config.auditArguments });
+  return { guard: new Guard({ upstream, policy, audit, user: config.user }), close: () => upstream.close() };
+}
