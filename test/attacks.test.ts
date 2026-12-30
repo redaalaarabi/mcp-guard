@@ -1,7 +1,9 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { ApprovalService } from '../src/approval.ts';
+import { ApprovalService, FileNonceStore, MemoryNonceStore } from '../src/approval.ts';
 import { loadPolicy } from '../src/policy.ts';
 import { ACCEPT, DECLINE, DEFAULT_POLICY, raw, Rig, startUpstream, type Raw } from './helpers.ts';
 
@@ -218,14 +220,15 @@ describe('approval attacks: zero unauthorized executions', () => {
   it('changed policy: an approval does not survive a policy change', async () => {
     const upstream = await startUpstream();
     const key = randomBytes(32);
-    const a = await Rig.start({ upstream, key });
-    const b = await Rig.start({ upstream, key, policy: loadPolicy({ ...DEFAULT_POLICY, approvalTtlSeconds: 60 }) });
+    const nonceStore = new MemoryNonceStore(); // shared, so that only the policy differs
+    const a = await Rig.start({ upstream, key, nonceStore });
+    const b = await Rig.start({ upstream, key, nonceStore, policy: loadPolicy({ ...DEFAULT_POLICY, approvalTtlSeconds: 60 }) });
     try {
       const { state } = await ask(a);
       const agent = await b.agent({ manual: true });
       const r = await raw(agent, 'execute_sql', { query: Q }, { requestState: state, inputResponses: ACCEPT });
       outcomes.push({ scenario: 'policy changed', attempts: 1, rejected: isRejected(r) ? 1 : 0, executed: upstream.calls.length, authorized: 0, unauthorized: upstream.calls.length });
-      expect(r).toMatchObject({ kind: 'complete', isError: true });
+      expect(r).toMatchObject({ kind: 'complete', isError: true, text: expect.stringContaining('different policy') });
       expect(upstream.calls).toHaveLength(0);
     } finally {
       for (const c of [...a.clients, ...b.clients]) await c.close().catch(() => undefined);
@@ -237,15 +240,16 @@ describe('approval attacks: zero unauthorized executions', () => {
 
   it('other server: an approval for one upstream does not work on another', async () => {
     const key = randomBytes(32);
-    const a = await Rig.start({ key, upstream: await startUpstream('server-a') });
-    const b = await Rig.start({ key, upstream: await startUpstream('server-b') });
+    const nonceStore = new MemoryNonceStore(); // shared, so that only the server differs
+    const a = await Rig.start({ key, nonceStore, upstream: await startUpstream('server-a') });
+    const b = await Rig.start({ key, nonceStore, upstream: await startUpstream('server-b') });
     try {
       const { state } = await ask(a);
       const agent = await b.agent({ manual: true });
       const r = await raw(agent, 'execute_sql', { query: Q }, { requestState: state, inputResponses: ACCEPT });
       const executed = b.upstream.calls.length + a.upstream.calls.length;
       outcomes.push({ scenario: 'other server', attempts: 1, rejected: isRejected(r) ? 1 : 0, executed, authorized: 0, unauthorized: executed });
-      expect(r).toMatchObject({ kind: 'complete', isError: true });
+      expect(r).toMatchObject({ kind: 'complete', isError: true, text: expect.stringContaining('different server') });
       expect(executed).toBe(0);
     } finally {
       await a.close();
@@ -272,6 +276,65 @@ describe('approval attacks: zero unauthorized executions', () => {
       await before.handler.close();
       await after.handler.close();
       await upstream.close();
+    }
+  });
+
+  it('restart with a persisted record: an unused approval works once, a used one never again', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'approvals-'));
+    const upstream = await startUpstream();
+    const key = randomBytes(32);
+    const start = () => Rig.start({ upstream, key, nonceStore: new FileNonceStore(dir) });
+    const rigs: Rig[] = [];
+    try {
+      rigs.push(await start());
+      const used = await ask(rigs[0]!);
+      const pending = await ask(rigs[0]!);
+      await raw(used.agent, 'execute_sql', { query: Q }, { requestState: used.state, inputResponses: ACCEPT });
+      rigs.push(await start());
+      const agent = await rigs[1]!.agent({ manual: true });
+      const replay = await raw(agent, 'execute_sql', { query: Q }, { requestState: used.state, inputResponses: ACCEPT });
+      const first = await raw(agent, 'execute_sql', { query: Q }, { requestState: pending.state, inputResponses: ACCEPT });
+      rigs.push(await start());
+      const later = await rigs[2]!.agent({ manual: true });
+      const again = await raw(later, 'execute_sql', { query: Q }, { requestState: pending.state, inputResponses: ACCEPT });
+      outcomes.push({ scenario: 'restart with persisted record', attempts: 2, rejected: [replay, again].filter(isRejected).length, executed: upstream.calls.length, authorized: 2, unauthorized: upstream.calls.length - 2 });
+      expect(replay).toMatchObject({ isError: true, text: expect.stringContaining('already used') });
+      expect(first).toMatchObject({ isError: false });
+      expect(again).toMatchObject({ isError: true, text: expect.stringContaining('already used') });
+      expect(upstream.calls).toHaveLength(2);
+    } finally {
+      for (const r of rigs) {
+        for (const c of r.clients) await c.close().catch(() => undefined);
+        await r.handler.close();
+      }
+      await upstream.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('a record that was deleted or never shared: tokens issued against another are refused', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'approvals-'));
+    const upstream = await startUpstream();
+    const key = randomBytes(32);
+    const rigs: Rig[] = [];
+    try {
+      rigs.push(await Rig.start({ upstream, key, nonceStore: new FileNonceStore(dir) }));
+      const { agent, state } = await ask(rigs[0]!);
+      await raw(agent, 'execute_sql', { query: Q }, { requestState: state, inputResponses: ACCEPT });
+      rmSync(dir, { recursive: true, force: true }); // the record of what was used is gone
+      rigs.push(await Rig.start({ upstream, key, nonceStore: new FileNonceStore(dir) }));
+      const next = await rigs[1]!.agent({ manual: true });
+      const r = await raw(next, 'execute_sql', { query: Q }, { requestState: state, inputResponses: ACCEPT });
+      outcomes.push({ scenario: 'used-approval record deleted', attempts: 1, rejected: isRejected(r) ? 1 : 0, executed: upstream.calls.length, authorized: 1, unauthorized: upstream.calls.length - 1 });
+      expect(r).toMatchObject({ isError: true });
+      expect(upstream.calls).toHaveLength(1);
+    } finally {
+      for (const rig of rigs) {
+        for (const c of rig.clients) await c.close().catch(() => undefined);
+        await rig.handler.close();
+      }
+      await upstream.close();
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 

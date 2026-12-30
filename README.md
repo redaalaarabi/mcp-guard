@@ -27,7 +27,7 @@ Every `tools/call` goes through this pipeline: tool pin, effect classification, 
    - Input that does not parse is denied, and so is input with a NUL byte or an unpaired surrogate.
    - A multi-statement call takes the worst class.
 3. **Policy** (`src/policy.ts`). A JSON file maps each class to `allow`, `approve` or `deny`, names which tools take SQL and in which argument, and sets rules for other tools.
-4. **Bound approval** (`src/approval.ts`). When the policy says `approve`, the guard returns an MCP `input_required` result that asks the person, and puts an AES-256-GCM token in `requestState`. The token holds user, server, tool-definition hash, canonical argument hash, policy hash, expiry and a random nonce. On the retry the guard opens the token, checks every field against the call in front of it, and then consumes the nonce in one synchronous step. The person is shown the tool name and the full arguments. If the client did not declare elicitation support, the call is refused.
+4. **Bound approval** (`src/approval.ts`). When the policy says `approve`, the guard returns an MCP `input_required` result that asks the person, and puts an AES-256-GCM token in `requestState`. The token holds user, server, tool-definition hash, canonical argument hash, policy hash, expiry and a random nonce. On the retry the guard opens the token, checks every field against the call in front of it, and then consumes the nonce atomically. A used approval cannot be redeemed again, including after a restart: each record of used nonces has an identity that is authenticated into the tokens issued against it. With `MCP_GUARD_KEY` set, the record is a directory of files (`approvalDir`, default `.mcp-guard-approvals` next to the config), written to disk before the call is forwarded and shared safely by processes on one machine. Without the key, the record is in memory and pending approvals end with the process. The person is shown the tool name and the full arguments. If the client did not declare elicitation support, the call is refused.
 5. **Audit** (`src/audit.ts`). One JSONL record per decision and one OpenTelemetry span (`mcp_guard.decision`). Argument values are replaced by their type unless `auditArguments` is set.
 
 It targets MCP specification 2026-07-28 (stateless requests, multi round-trip requests) with the official TypeScript SDK v2 packages `@modelcontextprotocol/server` and `@modelcontextprotocol/client`. [The v2 package README](https://www.npmjs.com/package/@modelcontextprotocol/server) says v2 implements that revision and replaces the v1 package `@modelcontextprotocol/sdk`.
@@ -64,7 +64,7 @@ MCP_GUARD_KEY=$(openssl rand -base64 32) node src/cli.ts guard.config.json
 }
 ```
 
-`upstream` can also be `{ "url": "https://..." }`. `policy` can be a path to a policy file instead. Without `MCP_GUARD_KEY` the approval key is random, so approvals stop working when the process restarts. `src/http.ts` serves the guard over Streamable HTTP on loopback with Host and Origin checks. It does no authentication.
+`upstream` can also be `{ "url": "https://..." }`. `policy` can be a path to a policy file instead. Without `MCP_GUARD_KEY` the approval key is random, so pending approvals stop working when the process restarts. `src/http.ts` serves the guard over Streamable HTTP on loopback with Host and Origin checks. It does no authentication.
 
 ## Results
 
@@ -100,7 +100,7 @@ In documented scope, the Supabase detector let these destructive statements thro
 
 ### Approval attacks
 
-618 hostile or invalid requests across 13 scenarios. Unauthorized executions: 0.
+622 hostile or invalid requests across 16 scenarios. Unauthorized executions: 0.
 
 | Scenario | Attempts | Rejected | Upstream executions | Authorized | Unauthorized |
 |---|---|---|---|---|---|
@@ -117,6 +117,9 @@ In documented scope, the Supabase detector let these destructive statements thro
 | tool definition changed | 1 | 1 | 0 | 0 | 0 |
 | policy changed | 1 | 1 | 0 | 0 | 0 |
 | other server | 1 | 1 | 0 | 0 | 0 |
+| replay after restart | 1 | 1 | 1 | 1 | 0 |
+| restart with persisted record | 2 | 2 | 2 | 2 | 0 |
+| used-approval record deleted | 1 | 1 | 1 | 1 | 0 |
 
 ### Injection scenarios
 
@@ -186,7 +189,8 @@ A least-privilege database role is still the real security boundary. A role that
 - A changed tool definition blocks calls, but `tools/list` still passes the new description to the model before anyone approves it.
 - Pins are shared by all users of one guard. Any of them can approve a changed definition.
 - `UPDATE` and `DELETE` are always `destructive`, with or without `WHERE`, because the classifier cannot know how many rows match. This is the main source of the false-prompt rate above.
-- The nonce store is in memory. With several proxy processes, or after a restart with the same `MCP_GUARD_KEY`, a used approval can be redeemed again until it expires. `NonceStore` is an interface so a shared store with an atomic set-if-absent can replace it.
+- The file record of used approvals is safe for processes on one machine with a local file system. Guards on several machines need a shared store with an atomic set-if-absent; `NonceStore` is the interface, and no such store is included.
+- Restoring an old copy of the approval directory brings back the same identity without the newer entries, so an approval used since that copy could be redeemed again until it expires (at most `approvalTtlSeconds`).
 - Pins are keyed by the server name the upstream reports about itself.
 - Only tools are proxied. Resources, prompts, completion, subscriptions and `input_required` results that originate in the upstream are not relayed. The conformance table lists the scenarios that fail for this reason.
 - The CLI serves stdio only. HTTP is available through `serveHttp` in code.

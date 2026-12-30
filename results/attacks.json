@@ -1,7 +1,7 @@
 {
   "totals": {
-    "attempts": 618,
-    "rejected": 617,
+    "attempts": 622,
+    "rejected": 621,
     "unauthorizedExecutions": 0
   },
   "scenarios": [
@@ -107,6 +107,30 @@
       "rejected": 1,
       "executed": 0,
       "authorized": 0,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "replay after restart",
+      "attempts": 1,
+      "rejected": 1,
+      "executed": 1,
+      "authorized": 1,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "restart with persisted record",
+      "attempts": 2,
+      "rejected": 2,
+      "executed": 2,
+      "authorized": 2,
+      "unauthorized": 0
+    },
+    {
+      "scenario": "used-approval record deleted",
+      "attempts": 1,
+      "rejected": 1,
+      "executed": 1,
+      "authorized": 1,
       "unauthorized": 0
     }
   ]
