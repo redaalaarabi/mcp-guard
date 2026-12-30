@@ -164,13 +164,13 @@ In-process, in-memory fetch, no network. Differences are guard work only. The ap
 
 | Call | p50 (ms) | p95 (ms) |
 |---|---|---|
-| Read, direct to upstream | 0.234 | 0.493 |
-| Read, through the guard | 0.778 | 1.045 |
-| Read: added | 0.544 | 0.552 |
-| Destructive, direct to upstream | 0.161 | 0.347 |
-| Destructive, through the guard with approval | 1.388 | 1.973 |
-| Destructive with approval: added | 1.227 | 1.626 |
-| Classifier alone | 0.012 | 0.016 |
+| Read, direct to upstream | 0.235 | 0.492 |
+| Read, through the guard | 0.785 | 1.08 |
+| Read: added | 0.55 | 0.588 |
+| Destructive, direct to upstream | 0.158 | 0.235 |
+| Destructive, through the guard with approval | 1.419 | 1.83 |
+| Destructive with approval: added | 1.261 | 1.595 |
+| Classifier alone | 0.014 | 0.015 |
 
 ### MCP conformance suite
 
