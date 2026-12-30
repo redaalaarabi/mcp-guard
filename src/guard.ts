@@ -118,7 +118,13 @@ export class Guard {
             detail = step.detail;
             if (step.respond) return step.respond as never;
           }
-          return (await this.o.upstream.callTool({ name, arguments: args })) as never;
+          // Relay progress from the upstream to the caller when the caller asked for it.
+          const progressToken = ctx.mcpReq._meta?.progressToken;
+          const options =
+            progressToken === undefined
+              ? undefined
+              : { onprogress: (p: Record<string, unknown>) => void ctx.mcpReq.notify({ method: 'notifications/progress', params: { ...p, progressToken } } as never) };
+          return (await this.o.upstream.callTool({ name, arguments: args }, options)) as never;
         } catch (e) {
           outcome = 'error';
           detail = e instanceof Error ? e.message : String(e);

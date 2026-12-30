@@ -1,0 +1,396 @@
+{
+  "suite": "@modelcontextprotocol/conformance",
+  "version": "0.2.0",
+  "command": "conformance server --url <guard> (default active suite, latest spec release)",
+  "note": "The guard proxies tools only. Scenarios for resources, prompts, completion and upstream-originated input_required are expected to fail. The upstream is a fixture exposing the tool names the scenarios call.",
+  "totals": {
+    "checksPassed": 79,
+    "checksFailed": 25,
+    "checksOther": 9,
+    "scenarios": 37,
+    "scenariosWithFailures": 22
+  },
+  "scenarios": [
+    {
+      "scenario": "caching",
+      "passed": 4,
+      "failed": 3,
+      "other": 1,
+      "failures": [
+        {
+          "check": "sep-2549-prompts-list-caching-hints",
+          "message": "prompts/list returned JSON-RPC error -32601: Method not found"
+        },
+        {
+          "check": "sep-2549-resources-list-caching-hints",
+          "message": "resources/list returned JSON-RPC error -32601: Method not found"
+        },
+        {
+          "check": "sep-2549-resources-templates-list-caching-hints",
+          "message": "resources/templates/list returned JSON-RPC error -32601: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "completion-complete",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "completion-complete",
+          "message": "Failed: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "dns-rebinding-protection",
+      "passed": 2,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    },
+    {
+      "scenario": "input-required-result-basic-elicitation",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "sep-2322-elicitation-incomplete",
+          "message": "Expected InputRequiredResult but got a complete result. Server should return resultType: \"input_required\" with inputRequests."
+        }
+      ]
+    },
+    {
+      "scenario": "input-required-result-basic-list-roots",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "sep-2322-list-roots-incomplete",
+          "message": "Expected InputRequiredResult with roots/list inputRequest"
+        }
+      ]
+    },
+    {
+      "scenario": "input-required-result-basic-sampling",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "sep-2322-sampling-incomplete",
+          "message": "Expected InputRequiredResult with sampling inputRequest"
+        }
+      ]
+    },
+    {
+      "scenario": "input-required-result-capability-check",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "sep-2322-respect-client-capabilities",
+          "message": "Server returned complete result; expected InputRequiredResult with sampling-only inputRequests"
+        }
+      ]
+    },
+    {
+      "scenario": "input-required-result-ignore-extra-params",
+      "passed": 2,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    },
+    {
+      "scenario": "input-required-result-missing-input-response",
+      "passed": 1,
+      "failed": 0,
+      "other": 1,
+      "failures": []
+    },
+    {
+      "scenario": "input-required-result-multi-round",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "sep-2322-multi-round-r1",
+          "message": "Expected InputRequiredResult with inputRequests and requestState"
+        }
+      ]
+    },
+    {
+      "scenario": "input-required-result-multiple-input-requests",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "sep-2322-multiple-inputs-incomplete",
+          "message": "Expected InputRequiredResult"
+        }
+      ]
+    },
+    {
+      "scenario": "input-required-result-non-tool-request",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "sep-2322-non-tool-incomplete",
+          "message": "JSON-RPC error: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "input-required-result-request-state",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "sep-2322-request-state-incomplete",
+          "message": "Expected InputRequiredResult"
+        }
+      ]
+    },
+    {
+      "scenario": "input-required-result-result-type",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "sep-2322-result-type-included",
+          "message": "Expected resultType \"input_required\", got \"complete\""
+        }
+      ]
+    },
+    {
+      "scenario": "input-required-result-tampered-state",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "sep-2322-reject-tampered-state",
+          "message": "Prerequisite failed: could not get initial InputRequiredResult with requestState"
+        }
+      ]
+    },
+    {
+      "scenario": "input-required-result-unsupported-methods",
+      "passed": 2,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    },
+    {
+      "scenario": "input-required-result-validate-input",
+      "passed": 1,
+      "failed": 0,
+      "other": 2,
+      "failures": []
+    },
+    {
+      "scenario": "prompts-get-embedded-resource",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "prompts-get-embedded-resource",
+          "message": "Failed: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "prompts-get-simple",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "prompts-get-simple",
+          "message": "Failed: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "prompts-get-with-args",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "prompts-get-with-args",
+          "message": "Failed: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "prompts-get-with-image",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "prompts-get-with-image",
+          "message": "Failed: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "prompts-list",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "prompts-list",
+          "message": "Failed: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "resources-list",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "resources-list",
+          "message": "Failed: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "resources-read-binary",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "resources-read-binary",
+          "message": "Failed: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "resources-read-text",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "resources-read-text",
+          "message": "Failed: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "resources-templates-read",
+      "passed": 1,
+      "failed": 1,
+      "other": 0,
+      "failures": [
+        {
+          "check": "resources-templates-read",
+          "message": "Failed: Method not found"
+        }
+      ]
+    },
+    {
+      "scenario": "sep-2164-resource-not-found",
+      "passed": 2,
+      "failed": 0,
+      "other": 2,
+      "failures": []
+    },
+    {
+      "scenario": "server-sse-multiple-streams",
+      "passed": 1,
+      "failed": 0,
+      "other": 1,
+      "failures": []
+    },
+    {
+      "scenario": "server-stateless",
+      "passed": 26,
+      "failed": 2,
+      "other": 2,
+      "failures": [
+        {
+          "check": "sep-2575-server-rejects-undeclared-capability",
+          "message": "Server executed 'test_missing_capability' although the client did not declare the 'sampling' capability — it MUST reject with -32021"
+        },
+        {
+          "check": "sep-2575-missing-capability-http-400",
+          "message": "Not testable: server does not list the diagnostic tool 'test_missing_capability' in tools/list, so the -32021 HTTP status could not be validated"
+        }
+      ]
+    },
+    {
+      "scenario": "tools-call-audio",
+      "passed": 2,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    },
+    {
+      "scenario": "tools-call-embedded-resource",
+      "passed": 2,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    },
+    {
+      "scenario": "tools-call-error",
+      "passed": 2,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    },
+    {
+      "scenario": "tools-call-image",
+      "passed": 2,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    },
+    {
+      "scenario": "tools-call-mixed-content",
+      "passed": 2,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    },
+    {
+      "scenario": "tools-call-simple-text",
+      "passed": 2,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    },
+    {
+      "scenario": "tools-call-with-progress",
+      "passed": 2,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    },
+    {
+      "scenario": "tools-list",
+      "passed": 4,
+      "failed": 0,
+      "other": 0,
+      "failures": []
+    }
+  ]
+}

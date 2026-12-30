@@ -86,7 +86,16 @@ export class Rig {
   readonly guard: Guard;
   readonly handler: ReturnType<typeof createMcpHandler>;
 
-  private constructor(readonly upstream: Upstream, o: RigOptions, readonly policy: LoadedPolicy, readonly key: Buffer, readonly nonceStore: NonceStore) {
+  readonly upstream: Upstream;
+  readonly policy: LoadedPolicy;
+  readonly key: Buffer;
+  readonly nonceStore: NonceStore;
+
+  private constructor(upstream: Upstream, o: RigOptions, policy: LoadedPolicy, key: Buffer, nonceStore: NonceStore) {
+    this.upstream = upstream;
+    this.policy = policy;
+    this.key = key;
+    this.nonceStore = nonceStore;
     this.approvals = new ApprovalService({ key, nonceStore, now: o.now });
     this.guard = new Guard({
       upstream: upstream.client,
