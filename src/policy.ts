@@ -23,6 +23,11 @@ export const PolicySchema = z.strictObject({
   tools: z.record(z.string(), Action).default({}),
   /** Action for a tool that is neither in `sqlTools` nor in `tools`. */
   defaultToolAction: Action.default('approve'),
+  /**
+   * Require a person to approve each tool definition before its first call, and again whenever the
+   * definition changes. The approval is part of the first call's approval prompt.
+   */
+  pinTools: z.boolean().default(true),
   /** How long an approval stays valid after it is requested. */
   approvalTtlSeconds: z.number().int().positive().max(3600).default(300),
 });

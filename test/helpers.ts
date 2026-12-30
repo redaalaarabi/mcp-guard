@@ -60,10 +60,12 @@ import { randomBytes } from 'node:crypto';
 import { ApprovalService, MemoryNonceStore, type NonceStore } from '../src/approval.ts';
 import { AuditLog, type AuditRecord } from '../src/audit.ts';
 import { Guard } from '../src/guard.ts';
+import type { PinStore } from '../src/pins.ts';
 import { loadPolicy, type LoadedPolicy } from '../src/policy.ts';
 
 export const DEFAULT_POLICY = {
   version: 1,
+  pinTools: false,
   sqlTools: { execute_sql: 'query', admin_sql: 'query' },
   tools: { list_tables: 'allow', delete_project: 'deny' },
 };
@@ -74,6 +76,7 @@ export interface RigOptions {
   nonceStore?: NonceStore;
   now?: () => number;
   upstream?: Upstream;
+  pins?: PinStore;
 }
 
 export class Rig {
@@ -90,6 +93,7 @@ export class Rig {
       policy,
       audit: new AuditLog((l) => this.records.push(JSON.parse(l))),
       approvals: this.approvals,
+      pins: o.pins,
     });
     this.handler = createMcpHandler(() => this.guard.createServer());
   }

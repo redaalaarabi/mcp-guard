@@ -4,6 +4,7 @@ import { SpanStatusCode, trace } from '@opentelemetry/api';
 import * as z from 'zod/v4';
 import type { ApprovalService, Binding } from './approval.ts';
 import { AuditLog } from './audit.ts';
+import { PinStore, type PinStatus } from './pins.ts';
 import { hashJson } from './canonical.ts';
 import { decide, type Decision, type LoadedPolicy } from './policy.ts';
 
@@ -13,6 +14,8 @@ export interface GuardOptions {
   policy: LoadedPolicy;
   audit: AuditLog;
   approvals: ApprovalService;
+  /** Approved tool definitions. Default: an in-memory store. */
+  pins?: PinStore;
   /** Who is calling: a fixed name, or a function of the request context. Default: auth client id, else "local". */
   user?: string | ((ctx: ServerContext) => string);
 }
@@ -34,9 +37,11 @@ const blocked = (text: string): ToolResult => ({ content: [{ type: 'text', text 
  */
 export class Guard {
   private readonly o: GuardOptions;
+  private readonly pins: PinStore;
 
   constructor(options: GuardOptions) {
     this.o = options;
+    this.pins = options.pins ?? new PinStore();
   }
 
   private get serverName(): string {
@@ -71,7 +76,24 @@ export class Guard {
       );
       return tracer.startActiveSpan('mcp_guard.decision', async (span) => {
         const user = this.userOf(ctx);
-        const decision = await decide(this.o.policy, name, args);
+        const definition = await this.toolDefinition(name);
+        const toolHash = definition === undefined ? undefined : hashJson(definition);
+        let decision: Decision =
+          definition === undefined
+            ? { action: 'deny', reasons: [`the upstream does not offer a tool named "${name}"`] }
+            : await decide(this.o.policy, name, args);
+        // An unpinned or changed tool definition needs a person's approval, whatever the policy says.
+        let pin: PinStatus = 'pinned';
+        if (toolHash !== undefined && this.o.policy.policy.pinTools) {
+          pin = this.pins.status(this.serverName, name, toolHash);
+          if (pin !== 'pinned' && decision.action !== 'deny') {
+            decision = {
+              ...decision,
+              action: 'approve',
+              reasons: [pin === 'new' ? 'tool definition has not been approved yet' : 'tool definition changed since it was approved', ...decision.reasons],
+            };
+          }
+        }
         const base = {
           user,
           server: this.serverName,
@@ -79,6 +101,7 @@ export class Guard {
           effect: decision.effect,
           reasons: decision.reasons,
           policyHash: this.o.policy.hash,
+          ...(toolHash ? { toolHash } : {}),
           argsHash: hashJson(args),
           args,
           statements: decision.statements?.map((s) => ({ effect: s.effect, reasons: s.reasons })),
@@ -90,7 +113,7 @@ export class Guard {
             return blocked(`mcp-guard denied this call: ${decision.reasons.join('; ')}`);
           }
           if (decision.action === 'approve') {
-            const step = await this.approve({ ctx, name, args, decision, user, canAskHuman, argsHash: base.argsHash });
+            const step = await this.approve({ ctx, name, args, decision, user, canAskHuman, argsHash: base.argsHash, toolHash: toolHash!, definition, pin });
             outcome = step.outcome;
             detail = step.detail;
             if (step.respond) return step.respond as never;
@@ -127,16 +150,15 @@ export class Guard {
     user: string;
     canAskHuman: boolean;
     argsHash: string;
+    toolHash: string;
+    definition: unknown;
+    pin: PinStatus;
   }): Promise<{ outcome: string; detail?: string; respond?: unknown }> {
-    const { ctx, name, args, decision, user, argsHash } = p;
-    const definition = await this.toolDefinition(name);
-    if (definition === undefined) {
-      return { outcome: 'deny', detail: 'tool not offered by upstream', respond: blocked(`mcp-guard denied this call: the upstream does not offer a tool named "${name}"`) };
-    }
+    const { ctx, name, args, decision, user, argsHash, toolHash, definition, pin } = p;
     const binding: Binding = {
       user,
       server: this.serverName,
-      toolHash: hashJson(definition),
+      toolHash,
       argsHash,
       policyHash: this.o.policy.hash,
     };
@@ -151,7 +173,8 @@ export class Guard {
         };
       }
       const shown = JSON.stringify(args, null, 2);
-      if (shown.length > MAX_REVIEWABLE_CHARS) {
+      const shownDefinition = pin === 'pinned' ? '' : JSON.stringify(definition, null, 2);
+      if (shown.length + shownDefinition.length > MAX_REVIEWABLE_CHARS) {
         return { outcome: 'refused', detail: 'arguments too long to review', respond: blocked('mcp-guard refused this call: the arguments are too long to show in full for approval.') };
       }
       const message = [
@@ -161,6 +184,7 @@ export class Guard {
         `Server: ${binding.server}   User: ${user}`,
         'Arguments:',
         shown,
+        ...(pin === 'pinned' ? [] : [`Tool definition (${pin === 'new' ? 'new' : 'CHANGED'}):`, shownDefinition]),
       ].join('\n');
       return {
         outcome: 'approval_requested',
@@ -179,6 +203,10 @@ export class Guard {
     const answer = acceptedContent(ctx.mcpReq.inputResponses, 'approval', approvalAnswer);
     if (answer?.approve !== true) {
       return { outcome: 'declined', respond: blocked('mcp-guard: the call was not approved.') };
+    }
+    if (pin !== 'pinned' && this.o.policy.policy.pinTools) {
+      this.pins.set(binding.server, name, toolHash);
+      return { outcome: 'approved', detail: `pinned tool definition (${pin})` };
     }
     return { outcome: 'approved' };
   }

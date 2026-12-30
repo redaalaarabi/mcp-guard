@@ -7,6 +7,7 @@ import { ApprovalService, parseKey } from './approval.ts';
 import { randomBytes } from 'node:crypto';
 import { AuditLog, fileSink } from './audit.ts';
 import { Guard } from './guard.ts';
+import { PinStore } from './pins.ts';
 import { loadPolicy, PolicySchema } from './policy.ts';
 
 const ConfigSchema = z.strictObject({
@@ -20,6 +21,8 @@ const ConfigSchema = z.strictObject({
   auditLog: z.string(),
   /** Write argument values to the audit log. Default false: only their shape is written. */
   auditArguments: z.boolean().default(false),
+  /** File that stores approved tool-definition hashes, relative to the config file. Default: kept in memory. */
+  pinFile: z.string().optional(),
   user: z.string().default('local'),
 });
 export type Config = z.infer<typeof ConfigSchema>;
@@ -48,5 +51,5 @@ export async function guardFromConfig(path: string): Promise<{ guard: Guard; clo
   // Without MCP_GUARD_KEY the key is random, so approvals stop working when the process restarts.
   const key = process.env.MCP_GUARD_KEY ? parseKey(process.env.MCP_GUARD_KEY) : randomBytes(32);
   const approvals = new ApprovalService({ key });
-  return { guard: new Guard({ upstream, policy, audit, approvals, user: config.user }), close: () => upstream.close() };
+  return { guard: new Guard({ upstream, policy, audit, approvals, pins: new PinStore(config.pinFile ? resolve(dir, config.pinFile) : undefined), user: config.user }), close: () => upstream.close() };
 }
