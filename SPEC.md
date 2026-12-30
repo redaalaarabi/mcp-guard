@@ -28,12 +28,9 @@ Pipeline: tool pin → effect classification → policy → approval → forward
 4. **Audit.** One JSONL record per decision, with OpenTelemetry spans. Argument values are redacted by default.
 
 Target the current MCP specification (2026-07-28, stateless, multi round-trip
-requests) with the official TypeScript SDK. Read the specification before
-writing protocol code.
+requests) with the official TypeScript SDK.
 
 ## What it cannot defend against
-
-State these in the README.
 
 - An upstream server that lies about what a tool does.
 - Calls that do not go through the proxy.
@@ -71,6 +68,5 @@ Each ends with its tests passing in CI.
 ## Stack
 
 Node LTS, TypeScript strict, pnpm, official MCP TypeScript SDK, `libpg-query`,
-`@electric-sql/pglite`, Vitest, `fast-check`. Check current versions in the
-registry and make sure the parser and PGlite use a compatible Postgres grammar.
-The npm name `mcp-guard` is taken, so do not publish under it.
+`@electric-sql/pglite`, Vitest, `fast-check`. The parser and PGlite are pinned
+to compatible Postgres grammars.

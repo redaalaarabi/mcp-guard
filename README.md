@@ -2,7 +2,7 @@
 
 An MCP proxy that decides from a real SQL parse tree whether a database call needs approval, binds each approval to that exact call, and checks its own decisions against what Postgres does.
 
-Status: work in progress, not published. The npm name `mcp-guard` is taken, so the package is private. No license file has been added yet. [SPEC.md](SPEC.md) defines scope and acceptance tests. [AGENTS.md](AGENTS.md) holds the working rules.
+[SPEC.md](SPEC.md) defines the scope and acceptance tests. This is not published to npm (the name `mcp-guard` is taken) and it has not been tested against a real MCP host.
 
 ## Problem
 
