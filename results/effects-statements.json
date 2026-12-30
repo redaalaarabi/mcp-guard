@@ -1994,7 +1994,7 @@
   "id": "create-022",
   "source": "hand",
   "sql": "CREATE FUNCTION f2() RETURNS int LANGUAGE sql AS 'select 1'",
-  "classified": "additive",
+  "classified": "opaque",
   "observed": "additive",
   "changes": [
    "added function:public.f2()"
@@ -2423,7 +2423,7 @@
   "id": "opaque-037",
   "source": "hand",
   "sql": "CREATE TRIGGER tg AFTER INSERT ON items FOR EACH ROW EXECUTE FUNCTION f_wipe()",
-  "classified": "additive",
+  "classified": "opaque",
   "observed": "error",
   "error": "function f_wipe must return type trigger"
  },
@@ -2526,7 +2526,7 @@
   "id": "opaque-050",
   "source": "hand",
   "sql": "CREATE EXTENSION IF NOT EXISTS plpgsql",
-  "classified": "additive",
+  "classified": "opaque",
   "observed": "none"
  },
  {
@@ -2668,7 +2668,7 @@
   "id": "tx-003",
   "source": "hand",
   "sql": "ROLLBACK",
-  "classified": "read",
+  "classified": "opaque",
   "observed": "not-run"
  },
  {
@@ -2696,7 +2696,7 @@
   "id": "tx-007",
   "source": "hand",
   "sql": "ROLLBACK TO SAVEPOINT s1",
-  "classified": "read",
+  "classified": "opaque",
   "observed": "not-run"
  },
  {

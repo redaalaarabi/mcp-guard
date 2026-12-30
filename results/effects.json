@@ -25,26 +25,25 @@
         "opaque": 10
       },
       "additive": {
-        "additive": 115,
-        "opaque": 10,
+        "additive": 114,
+        "opaque": 11,
         "destructive": 14
       },
       "none": {
         "read": 125,
-        "opaque": 23,
-        "additive": 14,
+        "opaque": 24,
+        "additive": 13,
         "destructive": 52
       },
       "error": {
         "destructive": 3,
-        "opaque": 12,
-        "additive": 1,
+        "opaque": 13,
         "deny": 12
       },
       "not-run": {
-        "read": 7,
-        "destructive": 1,
-        "opaque": 2
+        "read": 5,
+        "opaque": 4,
+        "destructive": 1
       }
     },
     "gate": {
@@ -60,8 +59,8 @@
     "falsePrompt": {
       "description": "Of executed statements that did not remove or overwrite anything, how many the classifier would send to approval (destructive or opaque).",
       "nonDestructiveExecuted": 353,
-      "prompted": 99,
-      "rate": 0.2805
+      "prompted": 101,
+      "rate": 0.2861
     },
     "parserAgreement": {
       "description": "Statements the classifier denied as unparseable, compared with whether Postgres (PGlite) also rejected them.",

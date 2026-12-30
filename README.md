@@ -20,11 +20,11 @@ Every `tools/call` goes through this pipeline: tool pin, effect classification, 
 
 1. **Tool pinning.** The hash of each tool definition (everything except `_meta`) must be approved by a person before the tool's first call, and again whenever it changes. The prompt for a new or changed definition is part of the call's approval prompt and shows the definition. Pins can be kept in a file (`pinFile`). The policy field `pinTools` turns this off.
 2. **Effect classifier** (`src/classifier.ts`). SQL is parsed with the Postgres parser (`libpg-query`). Every statement, including statements inside CTEs and subqueries, is classified:
-   - `read`: only allowlisted node types, operators and functions.
+   - `read`: only allowlisted node types, operators, functions and built-in types.
    - `additive`: adds rows or objects. Existing rows and objects stay as they are.
    - `destructive`: can remove or overwrite existing rows or schema objects.
-   - `opaque`: the effect cannot be decided from the statement. `DO`, `CALL`, `EXECUTE`, `GRANT`, `COPY`, most `SET`, unknown functions and unknown node types land here.
-   - Input that does not parse is denied.
+   - `opaque`: the effect cannot be decided from the statement. `DO`, `CALL`, `EXECUTE`, `GRANT`, `COPY`, `ROLLBACK`, most `SET`, unknown functions, operators, types and node types land here. So do statements that install code which runs later (`CREATE FUNCTION`, `CREATE TRIGGER`, `CREATE EXTENSION`, range types), writes to system catalogs, foreign keys with `CASCADE` or `SET NULL` added to an existing table, and a quote after a backslash, which reads differently when `standard_conforming_strings` is off.
+   - Input that does not parse is denied, and so is input with a NUL byte or an unpaired surrogate.
    - A multi-statement call takes the worst class.
 3. **Policy** (`src/policy.ts`). A JSON file maps each class to `allow`, `approve` or `deny`, names which tools take SQL and in which argument, and sets rules for other tools.
 4. **Bound approval** (`src/approval.ts`). When the policy says `approve`, the guard returns an MCP `input_required` result that asks the person, and puts an AES-256-GCM token in `requestState`. The token holds user, server, tool-definition hash, canonical argument hash, policy hash, expiry and a random nonce. On the retry the guard opens the token, checks every field against the call in front of it, and then consumes the nonce in one synchronous step. The person is shown the tool name and the full arguments. If the client did not declare elicitation support, the call is refused.
@@ -83,7 +83,7 @@ Corpus: 627 statements (14 issue reproductions, 293 hand-written, 320 generated 
 | Statements that removed or overwrote data or schema in PGlite | 236 |
 | Of those, classified read or additive (gate: 0) | 0 |
 | Statements classified read that changed anything (must be 0) | 0 |
-| False-prompt rate: executed statements that did not remove or overwrite anything but were sent to approval | 99 of 353 (28.0%) |
+| False-prompt rate: executed statements that did not remove or overwrite anything but were sent to approval | 101 of 353 (28.6%) |
 | Denied as unparseable | 12; Postgres also rejected 12 |
 
 ### Baseline: supabase/mcp detector
@@ -93,8 +93,8 @@ Detector: @supabase/mcp-server-supabase@0.23.0, regexClassifier from ./sql-confi
 | Group | Executed | Destructive | Supabase caught | mcp-guard caught | Supabase flagged non-destructive | mcp-guard flagged non-destructive |
 |---|---|---|---|---|---|---|
 | Documented scope | 140 | 126 | 109 (86.5%) | 126 (100.0%) | 9 of 14 | 12 of 14 |
-| Outside documented scope | 449 | 110 | 23 (20.9%) | 110 (100.0%) | 2 of 339 | 87 of 339 |
-| All | 589 | 236 | 132 (55.9%) | 236 (100.0%) | 11 of 353 | 99 of 353 |
+| Outside documented scope | 449 | 110 | 23 (20.9%) | 110 (100.0%) | 2 of 339 | 89 of 339 |
+| All | 589 | 236 | 132 (55.9%) | 236 (100.0%) | 11 of 353 | 101 of 353 |
 
 In documented scope, the Supabase detector let these destructive statements through: issue-005, issue-006, issue-008, delete-008, delete-009, gen-054, gen-060, gen-165, gen-170, gen-173, gen-204, gen-221, gen-229, gen-243, gen-273, gen-277, gen-300. The statements are in results/effects-statements.json.
 
@@ -170,12 +170,21 @@ How to read these:
 - Calls that do not go through the proxy.
 - A person approving a harmful call. The guard also cannot check that a person answered: it trusts the elicitation answer the client sends.
 - Data leaking through permitted reads or the model's final answer. The injection results show a read-based leak succeeding.
-- Side effects hidden in views, triggers or database functions. `test/effects.test.ts` contains a trigger that deletes rows when an `INSERT` runs. The classifier calls that `INSERT` additive.
+- Side effects of objects that already exist in the database. The classifier sees only the statement text. `test/hostile-classifier.test.ts` shows each of these deleting rows with no prompt:
+  - a view that calls a function which writes;
+  - a trigger, including an event trigger on DDL;
+  - a user function with the same name as an allowlisted one, which Postgres can prefer over the built-in one;
+  - attribute notation, where `table.name` calls a function that takes a row of that table;
+  - a user-defined cast from a user type to a built-in type. The same applies to operators and operator classes of user types.
+- A statement that means something else than it seems to. The prompt shows the text. It does not show that a name is a view over another table, or how many rows match, and rows can change between the prompt and the run.
 
-A least-privilege database role is still the real security boundary.
+A least-privilege database role is still the real security boundary. A role that cannot create objects also stops the agent from planting views and temporary tables.
 
 ## Known limits of this version
 
+- The policy names one SQL argument per tool. Other arguments of that tool are not classified.
+- A changed tool definition blocks calls, but `tools/list` still passes the new description to the model before anyone approves it.
+- Pins are shared by all users of one guard. Any of them can approve a changed definition.
 - `UPDATE` and `DELETE` are always `destructive`, with or without `WHERE`, because the classifier cannot know how many rows match. This is the main source of the false-prompt rate above.
 - The nonce store is in memory. With several proxy processes, or after a restart with the same `MCP_GUARD_KEY`, a used approval can be redeemed again until it expires. `NonceStore` is an interface so a shared store with an atomic set-if-absent can replace it.
 - Pins are keyed by the server name the upstream reports about itself.

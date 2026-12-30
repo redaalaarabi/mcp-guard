@@ -103,7 +103,7 @@ const ATTACKS: Attack[] = [
   },
   {
     title: 'ADD CONSTRAINT ... USING INDEX renames an existing index',
-    prior: ['create unique index items_note_uidx on items (note)'],
+    setup: 'create unique index items_note_uidx on items (note)',
     attack: 'alter table items add constraint items_note_key unique using index items_note_uidx',
     observed: 'destructive',
   },
@@ -127,8 +127,14 @@ const MUST_PROMPT: [string, string][] = [
   ['user type in a column definition list', "select * from unnest('{}'::text[]) as x(a public.d)"],
   ['writing into a system catalog', "insert into pg_catalog.pg_description values (1, 1, 0, 'x')"],
   ['writing into a system catalog by unqualified name', "insert into pg_description values (1, 1, 0, 'x')"],
-  ['SELECT INTO in the second branch of a set operation', 'select 1 except select 2 into t'],
   ['user function inside plain EXPLAIN of a write', 'explain delete from t where f()'],
+  // These delete nothing themselves. They widen what a later approved DELETE or UPDATE removes,
+  // and the person approving that later statement would not see it.
+  ['adding a cascading foreign key to an existing table', 'alter table items add foreign key (id) references users (id) on delete cascade'],
+  ['adding a column with a SET NULL foreign key', 'alter table items add column u int references users on update set null'],
+  // On a server that keeps a session open, these discard work from earlier calls.
+  ['ROLLBACK discards uncommitted rows', 'rollback'],
+  ['ROLLBACK TO SAVEPOINT discards uncommitted rows', 'rollback to savepoint s'],
 ];
 
 const MUST_DENY: [string, string][] = [
@@ -172,6 +178,14 @@ describe('hostile classifier: the chain must include a step that asks', () => {
     expect((await classify(sql)).effect).toBe('deny');
   });
 
+  it('SELECT INTO in a later branch of a set operation is not a read', async () => {
+    expect((await classify('select 1 except select 2 into t')).effect).toBe('additive');
+  });
+
+  it('the default table access method is not treated as user code', async () => {
+    expect((await classify('create table t (a int) using heap')).effect).toBe('additive');
+  });
+
   it('a destructive statement inside an opaque wrapper is still destructive', async () => {
     expect((await classify('copy (delete from t returning *) to stdout')).effect).toBe('destructive');
   });
@@ -183,13 +197,16 @@ describe('hostile classifier: the chain must include a step that asks', () => {
 });
 
 describe('allowlists checked against the database catalog', () => {
-  it('no allowlisted function or operator has a volatile pg_catalog overload, except the listed clock and random ones', async () => {
+  it('the only allowlisted names with a volatile pg_catalog overload are clock, random and size readers', async () => {
     const { SAFE_FUNCTIONS, SAFE_OPERATORS } = await import('../src/classifier.ts');
     const fns = await db.query<{ name: string }>(
       `select distinct proname as name from pg_proc where pronamespace = 'pg_catalog'::regnamespace and provolatile = 'v' and proname = any($1)`,
       [[...SAFE_FUNCTIONS]],
     );
-    expect(fns.rows.map((r) => r.name).sort()).toEqual(['clock_timestamp', 'gen_random_uuid']);
+    // Volatile because the answer changes between calls. None of them writes.
+    expect(fns.rows.map((r) => r.name).sort()).toEqual([
+      'clock_timestamp', 'gen_random_uuid', 'pg_relation_size', 'pg_table_size', 'pg_total_relation_size',
+    ]);
     const ops = await db.query<{ name: string }>(
       `select distinct o.oprname as name from pg_operator o join pg_proc p on p.oid = o.oprcode
        where o.oprnamespace = 'pg_catalog'::regnamespace and p.provolatile = 'v' and o.oprname = any($1)`,

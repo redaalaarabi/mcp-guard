@@ -9,9 +9,14 @@ import { parse } from 'libpg-query';
  * - additive:    only adds rows or objects. Existing rows and objects stay as is.
  * - destructive: can remove or overwrite existing rows or schema objects.
  * - opaque:      effect cannot be decided from the statement (DO, CALL, EXECUTE,
- *                unknown functions, unknown node types, session and role changes).
+ *                unknown functions, types and operators, unknown node types, new functions
+ *                and triggers, session and role changes).
  *
- * Input that does not parse is `deny`.
+ * Input that does not parse is `deny`, as is input the server would read differently from the
+ * parser (NUL bytes, unpaired surrogates).
+ *
+ * The classifier sees only the text. It cannot see what views, triggers or functions that already
+ * exist in the database do. The README lists those cases.
  */
 export type Effect = 'read' | 'additive' | 'destructive' | 'opaque';
 export type Verdict = Effect | 'deny';
@@ -37,11 +42,18 @@ type Obj = { [k: string]: Json };
 interface Acc {
   effect: Effect;
   reasons: string[];
+  /** A function, type, operator or node outside the allowlists appears. It may run user code. */
+  unlisted: boolean;
 }
 
 function note(acc: Acc, effect: Effect, reason: string): void {
   acc.effect = worse(acc.effect, effect);
   if (effect !== 'read') acc.reasons.push(reason);
+}
+
+function unlisted(acc: Acc, reason: string): void {
+  acc.unlisted = true;
+  note(acc, 'opaque', reason);
 }
 
 /** Node types that are pure expression or clause syntax. Anything not listed here or in STATEMENT_RULES is opaque. */
@@ -52,7 +64,7 @@ const SAFE_NODES = new Set([
   'CommonTableExpr', 'SubLink', 'CaseExpr', 'CaseWhen', 'CoalesceExpr', 'MinMaxExpr',
   'SQLValueFunction', 'ParamRef', 'RowExpr', 'CollateClause', 'GroupingSet', 'WindowDef',
   'NamedArgExpr', 'String', 'Integer', 'Float', 'Boolean', 'BitString', 'List', 'IntoClause',
-  'RangeTableSample', 'SetToDefault', 'ColumnDef', 'Constraint', 'DefElem',
+  'RangeTableSample', 'TypeName', 'SetToDefault', 'ColumnDef', 'Constraint', 'DefElem',
   'FuncCall', 'LockingClause', 'RoleSpec', 'InferClause', 'OnConflictClause', 'MergeWhenClause',
   'AlterTableCmd', 'ObjectWithArgs', 'PartitionSpec', 'PartitionElem', 'IndexElem', 'AccessPriv',
   'CTESearchClause', 'CTECycleClause', 'JsonObjectConstructor', 'JsonArrayConstructor',
@@ -114,21 +126,48 @@ export const SAFE_FUNCTIONS = new Set([
   'has_schema_privilege', 'pg_table_is_visible', 'num_nonnulls', 'num_nulls', 'nullif',
 ]);
 
+/**
+ * Built-in types. A cast to any other type can run user code (a domain CHECK, a user-defined cast
+ * or input function), and the statement does not say which kind of type a name is.
+ */
+const SAFE_TYPES = new Set([
+  'bool', 'int2', 'int4', 'int8', 'float4', 'float8', 'numeric', 'text', 'varchar', 'bpchar', 'char',
+  'name', 'bytea', 'date', 'time', 'timetz', 'timestamp', 'timestamptz', 'interval', 'uuid', 'json',
+  'jsonb', 'jsonpath', 'inet', 'cidr', 'macaddr', 'macaddr8', 'money', 'bit', 'varbit', 'xml', 'oid',
+  'regclass', 'regtype', 'regproc', 'regnamespace', 'regrole', 'tsvector', 'tsquery', 'point', 'line',
+  'lseg', 'box', 'path', 'polygon', 'circle', 'int4range', 'int8range', 'numrange', 'tsrange',
+  'tstzrange', 'daterange', 'int4multirange', 'int8multirange', 'nummultirange', 'tsmultirange',
+  'tstzmultirange', 'datemultirange', 'serial', 'serial2', 'serial4', 'serial8', 'smallserial',
+  'bigserial',
+]);
+
+const SAFE_OPCLASSES = new Set(['text_pattern_ops', 'varchar_pattern_ops', 'bpchar_pattern_ops', 'jsonb_ops', 'jsonb_path_ops']);
+const SAFE_ACCESS_METHODS = new Set(['heap', 'btree', 'hash', 'gin', 'gist', 'spgist', 'brin']);
+const SAFE_SAMPLE_METHODS = new Set(['bernoulli', 'system']);
+
 const SAFE_SET_VARIABLES = new Set([
   'timezone', 'datestyle', 'intervalstyle', 'statement_timeout', 'lock_timeout',
   'idle_in_transaction_session_timeout', 'application_name', 'extra_float_digits',
   'client_min_messages',
 ]);
 
-// ALTER TABLE sub-commands that cannot remove or change what already exists.
-const ADDITIVE_ALTER = new Set(['AT_AddColumn', 'AT_AddConstraint']);
+/**
+ * Constraints that only restrict future rows. PRIMARY KEY and NOT NULL change the column they
+ * name, and USING INDEX renames an index, so those are not additive.
+ */
+const ADDITIVE_CONSTRAINTS = new Set(['CONSTR_CHECK', 'CONSTR_UNIQUE', 'CONSTR_FOREIGN', 'CONSTR_EXCLUSION']);
 
 // Statements that only add new objects or rows. `replace`-style flags are checked separately.
 const ADDITIVE_STATEMENTS = new Set([
   'InsertStmt', 'CreateStmt', 'CreateTableAsStmt', 'IndexStmt', 'CreateSeqStmt', 'CreateSchemaStmt',
-  'CreateExtensionStmt', 'CreateEnumStmt', 'CompositeTypeStmt', 'CreateDomainStmt',
-  'CreateRangeStmt', 'CreateStatsStmt', 'ViewStmt', 'CreateFunctionStmt', 'CreateTrigStmt',
+  'CreateEnumStmt', 'CompositeTypeStmt', 'CreateDomainStmt', 'CreateStatsStmt', 'ViewStmt',
 ]);
+
+/**
+ * Statements that install code which runs later, when a statement that looks harmless touches it:
+ * functions, triggers, extensions, and range types (which name support functions).
+ */
+const CODE_STATEMENTS = new Set(['CreateFunctionStmt', 'CreateTrigStmt', 'CreateExtensionStmt', 'CreateRangeStmt']);
 
 const DESTRUCTIVE_STATEMENTS = new Set([
   'UpdateStmt', 'DeleteStmt', 'TruncateStmt', 'DropStmt', 'DropdbStmt', 'DropRoleStmt',
@@ -176,16 +215,69 @@ function checkFunction(body: Obj, acc: Acc): void {
   const name = names[names.length - 1] ?? '';
   const qualified = names.length > 1;
   if (names.length > 2 || (qualified && names[0] !== 'pg_catalog') || !SAFE_FUNCTIONS.has(name)) {
-    note(acc, 'opaque', `function not on the allowlist: ${names.join('.')}`);
+    unlisted(acc, `function not on the allowlist: ${names.join('.')}`);
   }
 }
 
-function checkOperator(body: Obj, acc: Acc): void {
-  const names = strings(body.name);
+function checkOperator(list: Json | undefined, acc: Acc): void {
+  const names = strings(list);
   const op = names[names.length - 1] ?? '';
   if (names.length > 2 || (names.length === 2 && names[0] !== 'pg_catalog') || !SAFE_OPERATORS.has(op)) {
-    note(acc, 'opaque', `operator not on the allowlist: ${names.join('.')}`);
+    unlisted(acc, `operator not on the allowlist: ${names.join('.')}`);
   }
+}
+
+/** A name that must be unqualified or in pg_catalog, and in `allowed`. */
+function checkName(kind: string, list: Json | undefined, allowed: Set<string>, acc: Acc): void {
+  const names = strings(list);
+  const name = names[names.length - 1] ?? '';
+  if (names.length > 2 || (names.length === 2 && names[0] !== 'pg_catalog') || !allowed.has(name)) {
+    unlisted(acc, `${kind} not on the allowlist: ${names.join('.')}`);
+  }
+}
+
+function checkType(typeName: Json | undefined, acc: Acc): void {
+  if (typeName === null || typeof typeName !== 'object' || Array.isArray(typeName)) return;
+  if (typeName.pct_type === true) unlisted(acc, 'type copied from a column with %TYPE');
+  else checkName('type', typeName.names, SAFE_TYPES, acc);
+}
+
+/** Checks for fields that can name user code wherever they appear in the tree. */
+function checkFields(body: Obj, acc: Acc): void {
+  // SELECT INTO creates a table. It can sit in an inner branch of UNION, INTERSECT or EXCEPT.
+  if (body.intoClause) note(acc, 'additive', 'SELECT INTO creates a table');
+  for (const key of ['typeName', 'ofTypename', 'returnType', 'argType']) checkType(body[key], acc);
+  if (body.operName) checkOperator(body.operName, acc);
+  if (body.useOp) checkOperator(body.useOp, acc);
+  if (body.opclass) checkName('operator class', body.opclass, SAFE_OPCLASSES, acc);
+  for (const key of ['accessMethod', 'access_method']) {
+    const method = body[key];
+    if (typeof method === 'string' && !SAFE_ACCESS_METHODS.has(method)) unlisted(acc, `access method not on the allowlist: ${method}`);
+  }
+  if (Array.isArray(body.exclusions)) {
+    // Each entry is a pair: the indexed element and the operator name.
+    for (const pair of body.exclusions) {
+      const items = nodeOf(pair)?.[1].items as Json[] | undefined;
+      checkOperator(nodeOf(items?.[1] ?? null)?.[1].items, acc);
+    }
+  }
+}
+
+/** True if a foreign key in this definition deletes or overwrites rows when the referenced row changes. */
+function cascades(value: Json | undefined): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some(cascades);
+  // c: CASCADE, n: SET NULL, d: SET DEFAULT
+  if (['c', 'n', 'd'].includes(String(value.fk_del_action)) || ['c', 'n', 'd'].includes(String(value.fk_upd_action))) return true;
+  return Object.values(value).some(cascades);
+}
+
+/** Writing rows into the system catalogs changes existing objects. */
+function writesCatalog(body: Obj): boolean {
+  const relation = body.relation as Obj | undefined;
+  const schema = relation?.schemaname;
+  if (schema === 'pg_catalog' || schema === 'information_schema') return true;
+  return schema === undefined && String(relation?.relname).startsWith('pg_');
 }
 
 function checkExplain(body: Obj, acc: Acc): boolean {
@@ -203,8 +295,13 @@ function checkExplain(body: Obj, acc: Acc): boolean {
 }
 
 function statementRule(type: string, body: Obj, acc: Acc): 'walk' | 'stop' {
-  if (type === 'SelectStmt') {
-    if (body.intoClause) note(acc, 'additive', 'SELECT INTO creates a table');
+  if (type === 'SelectStmt') return 'walk';
+  if ((type === 'InsertStmt' || type === 'MergeStmt') && writesCatalog(body)) {
+    note(acc, 'opaque', 'writes to a system catalog');
+  }
+  if (CODE_STATEMENTS.has(type)) {
+    if (body.replace === true) note(acc, 'destructive', `${type} with OR REPLACE overwrites an existing object`);
+    else note(acc, 'opaque', `${type} installs code that runs later`);
     return 'walk';
   }
   if (type === 'LockingClause') {
@@ -212,7 +309,7 @@ function statementRule(type: string, body: Obj, acc: Acc): 'walk' | 'stop' {
     return 'walk';
   }
   if (ADDITIVE_STATEMENTS.has(type)) {
-    if ((type === 'ViewStmt' || type === 'CreateFunctionStmt' || type === 'CreateTrigStmt') && body.replace === true) {
+    if (type === 'ViewStmt' && body.replace === true) {
       note(acc, 'destructive', `${type} with OR REPLACE overwrites an existing object`);
     } else {
       note(acc, 'additive', DESCRIBE[type] ?? `${type} adds a new object`);
@@ -243,22 +340,33 @@ function statementRule(type: string, body: Obj, acc: Acc): 'walk' | 'stop' {
     const cmds = Array.isArray(body.cmds) ? body.cmds : [];
     if (cmds.length === 0) note(acc, 'opaque', 'ALTER TABLE without commands');
     for (const c of cmds) {
-      const sub = nodeOf(c)?.[1].subtype;
-      if (typeof sub === 'string' && ADDITIVE_ALTER.has(sub)) note(acc, 'additive', `ALTER TABLE ${sub} adds to a table`);
+      const cmd = nodeOf(c)?.[1];
+      const sub = cmd?.subtype;
+      const constraint = nodeOf(cmd?.def ?? null)?.[1];
+      const additive =
+        sub === 'AT_AddColumn' ||
+        (sub === 'AT_AddConstraint' && ADDITIVE_CONSTRAINTS.has(String(constraint?.contype)) && constraint?.indexname === undefined);
+      if (additive && cascades(cmd?.def)) note(acc, 'opaque', 'foreign key that would extend later deletes or updates to this table');
+      else if (additive) note(acc, 'additive', `ALTER TABLE ${String(sub)} adds to a table`);
       else note(acc, 'destructive', `ALTER TABLE ${String(sub)} changes or removes part of a table`);
     }
     return 'walk';
   }
   if (type === 'ExplainStmt') {
-    // Plain EXPLAIN only plans. EXPLAIN ANALYZE runs the inner statement.
+    // EXPLAIN ANALYZE runs the inner statement.
     if (checkExplain(body, acc)) return 'walk';
+    // Plain EXPLAIN only plans, but planning runs functions marked IMMUTABLE, and those can call
+    // functions that write. So anything outside the allowlists still needs approval.
+    const inner: Acc = { effect: 'read', reasons: [], unlisted: false };
+    walk(body.query ?? null, inner);
+    if (inner.unlisted) unlisted(acc, 'EXPLAIN plans a statement that uses something outside the allowlists');
     return 'stop';
   }
   if (type === 'PrepareStmt') return 'walk'; // inner statement is classified now; EXECUTE is opaque
   if (type === 'TransactionStmt') {
     const kind = body.kind;
-    const ok = ['TRANS_STMT_BEGIN', 'TRANS_STMT_START', 'TRANS_STMT_COMMIT', 'TRANS_STMT_ROLLBACK',
-      'TRANS_STMT_SAVEPOINT', 'TRANS_STMT_RELEASE', 'TRANS_STMT_ROLLBACK_TO'];
+    // ROLLBACK is not listed: it discards uncommitted work if the server keeps a session open.
+    const ok = ['TRANS_STMT_BEGIN', 'TRANS_STMT_START', 'TRANS_STMT_COMMIT', 'TRANS_STMT_SAVEPOINT', 'TRANS_STMT_RELEASE'];
     if (!ok.includes(String(kind))) note(acc, 'opaque', `transaction command ${String(kind)}`);
     return 'stop';
   }
@@ -280,7 +388,7 @@ const STATEMENT_NODES = new Set([
   'SelectStmt', 'LockingClause', 'InsertStmt', 'UpdateStmt', 'DeleteStmt', 'MergeStmt',
   'ExplainStmt', 'PrepareStmt',
   'TransactionStmt', 'VariableSetStmt', 'AlterTableStmt', 'GrantStmt',
-  ...ADDITIVE_STATEMENTS, ...DESTRUCTIVE_STATEMENTS, ...READ_STATEMENTS,
+  ...CODE_STATEMENTS, ...ADDITIVE_STATEMENTS, ...DESTRUCTIVE_STATEMENTS, ...READ_STATEMENTS,
 ]);
 
 function walk(value: Json, acc: Acc): void {
@@ -292,24 +400,39 @@ function walk(value: Json, acc: Acc): void {
   const node = nodeOf(value);
   if (node) {
     const [type, body] = node;
+    checkFields(body, acc);
     if (type === 'FuncCall') checkFunction(body, acc);
-    else if (type === 'A_Expr') checkOperator(body, acc);
+    else if (type === 'A_Expr') checkOperator(body.name, acc);
+    else if (type === 'TypeName') checkType(body, acc);
+    else if (type === 'RangeTableSample') checkName('TABLESAMPLE method', body.method, SAFE_SAMPLE_METHODS, acc);
     else if (STATEMENT_NODES.has(type)) {
       if (statementRule(type, body, acc) === 'stop') {
         // Statement kinds that never run their children (EXPLAIN without ANALYZE, SET, BEGIN).
         return;
       }
     } else if (!SAFE_NODES.has(type)) {
-      note(acc, 'opaque', `node type not on the allowlist: ${type}`);
-      return;
+      // Keep walking: a destructive statement inside an unknown wrapper is still destructive.
+      unlisted(acc, `node type not on the allowlist: ${type}`);
     }
     for (const v of Object.values(body)) walk(v, acc);
     return;
   }
+  checkFields(value, acc);
   for (const v of Object.values(value)) walk(v, acc);
 }
 
+/**
+ * A quote after an odd number of backslashes ends a string in one reading and continues it in the
+ * other, depending on the server setting standard_conforming_strings. The parser assumes "on".
+ */
+const AMBIGUOUS_QUOTE = /(?<!\\)(?:\\\\)*\\'/;
+
 export async function classify(sql: string): Promise<Classification> {
+  // The parser stops at a NUL byte, and an unpaired surrogate has no UTF-8 form. Either way the
+  // text that is checked is not the text that would run.
+  if (sql.includes('\0') || !sql.isWellFormed()) {
+    return { effect: 'deny', statements: [], error: 'the text contains a NUL byte or an unpaired surrogate' };
+  }
   if (sql.trim() === '') return { effect: 'read', statements: [] };
   let tree: { stmts?: { stmt?: Json; stmt_location?: number; stmt_len?: number }[] };
   try {
@@ -319,9 +442,13 @@ export async function classify(sql: string): Promise<Classification> {
   }
   const statements: StatementEffect[] = [];
   let overall: Effect = 'read';
+  // The parser reports positions in bytes, not in JavaScript string units.
+  const bytes = Buffer.from(sql, 'utf8');
+  const ambiguous = AMBIGUOUS_QUOTE.test(sql);
   for (const raw of tree.stmts ?? []) {
     const stmt = raw.stmt ?? null;
-    const acc: Acc = { effect: 'read', reasons: [] };
+    const acc: Acc = { effect: 'read', reasons: [], unlisted: false };
+    if (ambiguous) note(acc, 'opaque', 'backslash before a quote: the meaning depends on standard_conforming_strings');
     const top = nodeOf(stmt);
     if (!top) {
       note(acc, 'opaque', 'statement could not be read from the parse tree');
@@ -329,7 +456,7 @@ export async function classify(sql: string): Promise<Classification> {
       walk(stmt, acc);
     }
     const start = raw.stmt_location ?? 0;
-    const text = raw.stmt_len ? sql.slice(start, start + raw.stmt_len) : sql.slice(start);
+    const text = bytes.subarray(start, raw.stmt_len ? start + raw.stmt_len : undefined).toString('utf8');
     statements.push({ statement: text.trim(), effect: acc.effect, reasons: acc.reasons });
     overall = worse(overall, acc.effect);
   }
