@@ -15,5 +15,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: WRITE_RESULTS=1 pnpm test
-      - name: Committed results match a fresh run
-        run: git diff --exit-code results/
+      - name: README tables are generated from the committed results
+        run: node scripts/readme.ts
+      - name: Committed results and README match a fresh run
+        run: git diff --exit-code results/ README.md

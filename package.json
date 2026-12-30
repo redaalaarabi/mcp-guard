@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "bench": "node scripts/bench.ts",
     "conformance": "node scripts/conformance.ts",
-    "results": "WRITE_RESULTS=1 vitest run && node scripts/bench.ts"
+    "results": "WRITE_RESULTS=1 vitest run && node scripts/bench.ts",
+    "demo": "node scripts/demo.ts",
+    "readme": "node scripts/readme.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
@@ -26,6 +28,7 @@
     "@electric-sql/pglite": "0.5.17",
     "@modelcontextprotocol/conformance": "^0.2.0",
     "@opentelemetry/sdk-trace-base": "^2.12.0",
+    "@supabase/mcp-server-supabase": "0.23.0",
     "@types/node": "^26.6.12",
     "fast-check": "^5.0.1",
     "typescript": "^7.1.2",
