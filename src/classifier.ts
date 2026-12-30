@@ -62,13 +62,13 @@ const SAFE_NODES = new Set([
   'TableLikeClause', 'StatsElem', 'VacuumRelation',
 ]);
 
-const SAFE_OPERATORS = new Set([
+export const SAFE_OPERATORS = new Set([
   '+', '-', '*', '/', '%', '^', '=', '<>', '!=', '<', '>', '<=', '>=', '~', '~*', '!~', '!~*',
   '~~', '~~*', '!~~', '!~~*', '||', '@>', '<@', '&&', '->', '->>', '#>', '#>>', '?', '?|', '?&',
   '@?', '@@', '&', '|', '#', '<<', '>>', '-|-', '<->',
 ]);
 
-const SAFE_FUNCTIONS = new Set([
+export const SAFE_FUNCTIONS = new Set([
   // aggregates
   'count', 'sum', 'avg', 'min', 'max', 'array_agg', 'string_agg', 'bool_and', 'bool_or', 'every',
   'json_agg', 'jsonb_agg', 'json_object_agg', 'jsonb_object_agg', 'stddev', 'stddev_pop',
