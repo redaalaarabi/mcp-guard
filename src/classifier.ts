@@ -258,8 +258,9 @@ function statementRule(type: string, body: Obj, acc: Acc): 'walk' | 'stop' {
     if (!harmless) note(acc, 'opaque', `SET ${String(body.name)}`);
     return 'stop';
   }
-  if (type === 'GrantStmt' && body.is_grant !== true) {
-    note(acc, 'destructive', 'REVOKE removes privileges');
+  if (type === 'GrantStmt') {
+    if (body.is_grant === true) note(acc, 'opaque', 'GRANT changes who can access data');
+    else note(acc, 'destructive', 'REVOKE removes privileges');
     return 'stop';
   }
   return 'walk';
@@ -299,6 +300,7 @@ function walk(value: Json, acc: Acc): void {
 }
 
 export async function classify(sql: string): Promise<Classification> {
+  if (sql.trim() === '') return { effect: 'read', statements: [] };
   let tree: { stmts?: { stmt?: Json; stmt_location?: number; stmt_len?: number }[] };
   try {
     tree = (await parse(sql)) as typeof tree;

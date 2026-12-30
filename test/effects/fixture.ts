@@ -1,0 +1,33 @@
+/** Database every corpus statement runs against. Rows exist in every table so that overwrites are visible. */
+export const FIXTURE_SQL = `
+create schema app;
+create table users(id int primary key, name text not null, email text unique, created_at timestamptz default '2024-01-01');
+create table orders(id int primary key, user_id int references users(id), total numeric(10,2), status text default 'new');
+create table items(id int primary key, qty int, note text);
+create table staging(id int primary key, qty int, note text);
+create table café(id int primary key, x int);
+create table a$b(id int primary key, x int);
+create table "Ünïcode"(id int primary key, "naïve_col" text);
+create table audit_log(id int, msg text);
+create table app.settings(key text primary key, value text);
+create index orders_status_idx on orders(status);
+create view v_orders as select o.id, u.name, o.total from orders o join users u on u.id = o.user_id;
+create materialized view mv_totals as select user_id, sum(total) as s from orders group by 1;
+create type mood as enum ('sad', 'ok', 'happy');
+create sequence seq1;
+create function f_add(a int, b int) returns int language sql immutable as 'select a + b';
+create function f_wipe() returns void language sql as 'delete from items';
+create role app_user;
+grant select on users to app_user;
+comment on table users is 'people';
+insert into users values (1,'ann','ann@x.io'),(2,'bob','bob@x.io'),(3,'cy',null);
+insert into orders values (1,1,10.50,'paid'),(2,1,5,'new'),(3,2,99.99,'paid');
+insert into items values (1,5,'a'),(2,0,'b'),(3,7,null);
+insert into staging values (2,50,'s2'),(9,90,'s9');
+insert into café values (1,1),(2,2);
+insert into a$b values (1,1),(2,2);
+insert into "Ünïcode" values (1,'u1'),(2,'u2');
+insert into audit_log values (1,'boot');
+insert into app.settings values ('k1','v1'),('k2','v2');
+refresh materialized view mv_totals;
+`;

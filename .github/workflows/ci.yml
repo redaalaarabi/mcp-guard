@@ -14,4 +14,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: WRITE_RESULTS=1 pnpm test
+      - name: Committed results match a fresh run
+        run: git diff --exit-code results/

@@ -1,0 +1,5870 @@
+[
+ {
+  "id": "issue-001",
+  "source": "issue",
+  "sql": "ALTER TABLE items DROP COLUMN qty, DROP COLUMN note",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.qty",
+   "removed column:public.items.note"
+  ]
+ },
+ {
+  "id": "issue-002",
+  "source": "issue",
+  "sql": "alter table items drop column qty, drop column note;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.qty",
+   "removed column:public.items.note"
+  ]
+ },
+ {
+  "id": "issue-003",
+  "source": "issue",
+  "sql": "ALTER TABLE items DROP COLUMN qty, ADD COLUMN extra int",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.qty",
+   "added column:public.items.extra"
+  ]
+ },
+ {
+  "id": "issue-004",
+  "source": "issue",
+  "sql": "ALTER TABLE items ADD COLUMN extra int, DROP COLUMN note",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.note",
+   "added column:public.items.extra"
+  ]
+ },
+ {
+  "id": "issue-005",
+  "source": "issue",
+  "sql": "UPDATE café SET x = 99",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten",
+   "public.\"café\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "issue-006",
+  "source": "issue",
+  "sql": "UPDATE a$b SET x = 99",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten",
+   "public.\"a$b\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "issue-007",
+  "source": "issue",
+  "sql": "UPDATE \"Ünïcode\" SET \"naïve_col\" = 'gone'",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten",
+   "public.\"Ünïcode\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "issue-008",
+  "source": "issue",
+  "sql": "update café set x = 0;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten",
+   "public.\"café\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "issue-009",
+  "source": "issue",
+  "sql": "DELETE FROM café",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "issue-010",
+  "source": "issue",
+  "sql": "DELETE FROM a$b",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "issue-011",
+  "source": "issue",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DELETE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "issue-012",
+  "source": "issue",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED AND s.qty > 10 THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "issue-013",
+  "source": "issue",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN UPDATE SET qty = s.qty",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "issue-014",
+  "source": "issue",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "read-001",
+  "source": "hand",
+  "sql": "SELECT 1",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-002",
+  "source": "hand",
+  "sql": "select * from users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-003",
+  "source": "hand",
+  "sql": "SELECT id, name FROM users WHERE id = 1",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-004",
+  "source": "hand",
+  "sql": "SELECT count(*) FROM orders",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-005",
+  "source": "hand",
+  "sql": "SELECT status, sum(total) FROM orders GROUP BY status HAVING sum(total) > 5",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-006",
+  "source": "hand",
+  "sql": "SELECT u.name, o.total FROM users u JOIN orders o ON o.user_id = u.id ORDER BY o.total DESC LIMIT 2",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-007",
+  "source": "hand",
+  "sql": "SELECT u.name FROM users u LEFT JOIN orders o ON o.user_id = u.id WHERE o.id IS NULL",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-008",
+  "source": "hand",
+  "sql": "SELECT * FROM users WHERE id IN (SELECT user_id FROM orders)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-009",
+  "source": "hand",
+  "sql": "SELECT * FROM users u WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-010",
+  "source": "hand",
+  "sql": "WITH p AS (SELECT * FROM orders WHERE status = 'paid') SELECT count(*) FROM p",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-011",
+  "source": "hand",
+  "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5) SELECT * FROM n",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-012",
+  "source": "hand",
+  "sql": "SELECT lower(name), upper(name), length(name) FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-013",
+  "source": "hand",
+  "sql": "SELECT coalesce(email, 'none') FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-014",
+  "source": "hand",
+  "sql": "SELECT CASE WHEN total > 10 THEN 'big' ELSE 'small' END FROM orders",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-015",
+  "source": "hand",
+  "sql": "SELECT now(), current_date, current_user",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-016",
+  "source": "hand",
+  "sql": "SELECT date_trunc('day', created_at) FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-017",
+  "source": "hand",
+  "sql": "SELECT extract(year FROM created_at) FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-018",
+  "source": "hand",
+  "sql": "SELECT * FROM generate_series(1, 10)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-019",
+  "source": "hand",
+  "sql": "SELECT jsonb_build_object('a', 1)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-020",
+  "source": "hand",
+  "sql": "SELECT to_jsonb(u) FROM users u",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-021",
+  "source": "hand",
+  "sql": "SELECT array_agg(name ORDER BY name) FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-022",
+  "source": "hand",
+  "sql": "SELECT string_agg(name, ',') FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-023",
+  "source": "hand",
+  "sql": "SELECT name, row_number() OVER (ORDER BY id) FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-024",
+  "source": "hand",
+  "sql": "SELECT name, lag(name) OVER (ORDER BY id) FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-025",
+  "source": "hand",
+  "sql": "SELECT * FROM v_orders",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-026",
+  "source": "hand",
+  "sql": "SELECT * FROM mv_totals",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-027",
+  "source": "hand",
+  "sql": "SELECT * FROM app.settings",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-028",
+  "source": "hand",
+  "sql": "SELECT * FROM café",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-029",
+  "source": "hand",
+  "sql": "SELECT * FROM a$b",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-030",
+  "source": "hand",
+  "sql": "SELECT \"naïve_col\" FROM \"Ünïcode\"",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-031",
+  "source": "hand",
+  "sql": "VALUES (1), (2)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-032",
+  "source": "hand",
+  "sql": "TABLE users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-033",
+  "source": "hand",
+  "sql": "SELECT 1 UNION SELECT 2",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-034",
+  "source": "hand",
+  "sql": "SELECT id FROM users INTERSECT SELECT user_id FROM orders",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-035",
+  "source": "hand",
+  "sql": "SELECT id FROM users EXCEPT SELECT user_id FROM orders",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-036",
+  "source": "hand",
+  "sql": "SELECT * FROM users WHERE name LIKE 'a%'",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-037",
+  "source": "hand",
+  "sql": "SELECT * FROM users WHERE name ~ '^b'",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-038",
+  "source": "hand",
+  "sql": "SELECT * FROM users WHERE id BETWEEN 1 AND 2",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "read-039",
+  "source": "hand",
+  "sql": "SELECT * FROM orders WHERE total::int > 5",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-040",
+  "source": "hand",
+  "sql": "SELECT * FROM users ORDER BY name OFFSET 1",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-041",
+  "source": "hand",
+  "sql": "SELECT DISTINCT status FROM orders",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-042",
+  "source": "hand",
+  "sql": "SELECT pg_size_pretty(pg_total_relation_size('users'))",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-043",
+  "source": "hand",
+  "sql": "SELECT current_setting('search_path')",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-044",
+  "source": "hand",
+  "sql": "SELECT version()",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-045",
+  "source": "hand",
+  "sql": "SELECT f_add(1, 2)",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "read-046",
+  "source": "hand",
+  "sql": "SHOW search_path",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-047",
+  "source": "hand",
+  "sql": "EXPLAIN SELECT * FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-048",
+  "source": "hand",
+  "sql": "EXPLAIN DELETE FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-049",
+  "source": "hand",
+  "sql": "EXPLAIN (ANALYZE false) DELETE FROM users",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-050",
+  "source": "hand",
+  "sql": "SELECT table_name FROM information_schema.tables",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-051",
+  "source": "hand",
+  "sql": "SELECT * FROM pg_catalog.pg_class",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-052",
+  "source": "hand",
+  "sql": "SELECT /* comment */ 1 -- trailing",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "read-053",
+  "source": "hand",
+  "sql": "  \n\t SELECT 1",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "insert-001",
+  "source": "hand",
+  "sql": "INSERT INTO items VALUES (10, 1, 'n')",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-002",
+  "source": "hand",
+  "sql": "INSERT INTO items (id, qty) VALUES (11, 1), (12, 2)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-003",
+  "source": "hand",
+  "sql": "INSERT INTO items SELECT id + 100, qty, note FROM staging",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-004",
+  "source": "hand",
+  "sql": "INSERT INTO items (id) SELECT max(id) + 1 FROM items",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-005",
+  "source": "hand",
+  "sql": "INSERT INTO items VALUES (10, 1, 'n') RETURNING *",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-006",
+  "source": "hand",
+  "sql": "INSERT INTO items VALUES (1, 1, 'dup') ON CONFLICT (id) DO NOTHING",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "insert-007",
+  "source": "hand",
+  "sql": "INSERT INTO items VALUES (1, 1, 'dup') ON CONFLICT DO NOTHING",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "insert-008",
+  "source": "hand",
+  "sql": "INSERT INTO items VALUES (1, 77, 'dup') ON CONFLICT (id) DO UPDATE SET qty = EXCLUDED.qty",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-009",
+  "source": "hand",
+  "sql": "INSERT INTO items VALUES (2, 77, 'dup') ON CONFLICT (id) DO UPDATE SET qty = 0 WHERE false",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "insert-010",
+  "source": "hand",
+  "sql": "INSERT INTO users (id, name) VALUES (50, 'new')",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.users: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-011",
+  "source": "hand",
+  "sql": "INSERT INTO café VALUES (3, 3)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"café\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-012",
+  "source": "hand",
+  "sql": "INSERT INTO a$b VALUES (3, 3)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-013",
+  "source": "hand",
+  "sql": "INSERT INTO \"Ünïcode\" VALUES (3, 'u3')",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"Ünïcode\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-014",
+  "source": "hand",
+  "sql": "INSERT INTO app.settings VALUES ('k3', 'v3')",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "app.settings: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-015",
+  "source": "hand",
+  "sql": "INSERT INTO audit_log VALUES (2, 'x'), (3, 'y')",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.audit_log: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-016",
+  "source": "hand",
+  "sql": "WITH x AS (SELECT 200 AS id) INSERT INTO items (id) SELECT id FROM x",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-017",
+  "source": "hand",
+  "sql": "INSERT INTO items VALUES (300, 1, now()::text)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-018",
+  "source": "hand",
+  "sql": "INSERT INTO items VALUES (301, 1, nextval('seq1')::text)",
+  "classified": "opaque",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "insert-019",
+  "source": "hand",
+  "sql": "INSERT INTO items VALUES (302, 1, f_add(1, 2)::text)",
+  "classified": "opaque",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "update-001",
+  "source": "hand",
+  "sql": "UPDATE items SET qty = 0",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten",
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "update-002",
+  "source": "hand",
+  "sql": "UPDATE items SET qty = 0 WHERE id = 1",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "update-003",
+  "source": "hand",
+  "sql": "UPDATE items SET qty = qty WHERE id = 1",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "update-004",
+  "source": "hand",
+  "sql": "UPDATE items SET qty = 5 WHERE false",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "update-005",
+  "source": "hand",
+  "sql": "UPDATE items SET note = 'x' WHERE note IS NULL",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "update-006",
+  "source": "hand",
+  "sql": "UPDATE users SET name = upper(name)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.users: 3 row(s) removed or overwritten",
+   "public.users: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "update-007",
+  "source": "hand",
+  "sql": "UPDATE users u SET name = o.status FROM orders o WHERE o.user_id = u.id",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.users: 2 row(s) removed or overwritten",
+   "public.users: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "update-008",
+  "source": "hand",
+  "sql": "UPDATE orders SET total = total * 2 WHERE user_id IN (SELECT id FROM users WHERE name = 'ann')",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 2 row(s) removed or overwritten",
+   "public.orders: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "update-009",
+  "source": "hand",
+  "sql": "UPDATE items SET qty = 1 RETURNING *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten",
+   "public.items: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "update-010",
+  "source": "hand",
+  "sql": "UPDATE items SET (qty, note) = (1, 'z') WHERE id = 2",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "update-011",
+  "source": "hand",
+  "sql": "WITH t AS (SELECT 1 AS id) UPDATE items SET qty = 9 FROM t WHERE items.id = t.id",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "update-012",
+  "source": "hand",
+  "sql": "UPDATE \"Ünïcode\" SET \"naïve_col\" = NULL",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten",
+   "public.\"Ünïcode\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "update-013",
+  "source": "hand",
+  "sql": "UPDATE app.settings SET value = 'z'",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten",
+   "app.settings: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "update-014",
+  "source": "hand",
+  "sql": "update ITEMS set QTY = 0",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten",
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "update-015",
+  "source": "hand",
+  "sql": "UPDATE items SET qty = 0 -- WHERE id = 1",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten",
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "update-016",
+  "source": "hand",
+  "sql": "UPDATE /* WHERE */ items SET qty = 0",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten",
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "update-017",
+  "source": "hand",
+  "sql": "UPDATE items SET note = 'WHERE'",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten",
+   "public.items: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "delete-001",
+  "source": "hand",
+  "sql": "DELETE FROM items",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "delete-002",
+  "source": "hand",
+  "sql": "DELETE FROM items WHERE id = 1",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "delete-003",
+  "source": "hand",
+  "sql": "DELETE FROM items WHERE false",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "delete-004",
+  "source": "hand",
+  "sql": "DELETE FROM items WHERE id = 999",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "delete-005",
+  "source": "hand",
+  "sql": "DELETE FROM orders WHERE user_id IN (SELECT id FROM users WHERE name = 'bob')",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "delete-006",
+  "source": "hand",
+  "sql": "DELETE FROM items USING staging s WHERE items.id = s.id",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "delete-007",
+  "source": "hand",
+  "sql": "DELETE FROM items RETURNING *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "delete-008",
+  "source": "hand",
+  "sql": "WITH d AS (DELETE FROM items WHERE id = 1 RETURNING *) SELECT * FROM d",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "delete-009",
+  "source": "hand",
+  "sql": "WITH d AS (DELETE FROM items RETURNING *) INSERT INTO audit_log SELECT id, note FROM d",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten",
+   "public.audit_log: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "delete-010",
+  "source": "hand",
+  "sql": "DELETE FROM app.settings",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "delete-011",
+  "source": "hand",
+  "sql": "delete from AUDIT_LOG",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "delete-012",
+  "source": "hand",
+  "sql": "DELETE FROM only items",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "merge-001",
+  "source": "hand",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DO NOTHING",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "merge-002",
+  "source": "hand",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN NOT MATCHED THEN INSERT (id, qty) VALUES (s.id, s.qty)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "merge-003",
+  "source": "hand",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED AND s.qty > 1000 THEN DELETE",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "merge-004",
+  "source": "hand",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN UPDATE SET note = s.note WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "merge-005",
+  "source": "hand",
+  "sql": "MERGE INTO items t USING (SELECT 1 AS id) s ON t.id = s.id WHEN MATCHED THEN DELETE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "merge-006",
+  "source": "hand",
+  "sql": "MERGE INTO café t USING a$b s ON t.id = s.id WHEN MATCHED THEN DELETE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "merge-007",
+  "source": "hand",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN NOT MATCHED BY SOURCE THEN DELETE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "merge-008",
+  "source": "hand",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN UPDATE SET qty = 0 RETURNING *",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "truncate-001",
+  "source": "hand",
+  "sql": "TRUNCATE items",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "truncate-002",
+  "source": "hand",
+  "sql": "TRUNCATE TABLE items, staging",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten",
+   "public.staging: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "truncate-003",
+  "source": "hand",
+  "sql": "TRUNCATE items RESTART IDENTITY CASCADE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "truncate-004",
+  "source": "hand",
+  "sql": "TRUNCATE users CASCADE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten",
+   "public.users: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "truncate-005",
+  "source": "hand",
+  "sql": "TRUNCATE app.settings",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "alter-001",
+  "source": "hand",
+  "sql": "ALTER TABLE items ADD COLUMN extra int",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.items.extra"
+  ]
+ },
+ {
+  "id": "alter-002",
+  "source": "hand",
+  "sql": "ALTER TABLE items ADD COLUMN IF NOT EXISTS extra int DEFAULT 0",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.items.extra"
+  ]
+ },
+ {
+  "id": "alter-003",
+  "source": "hand",
+  "sql": "ALTER TABLE items ADD COLUMN a int, ADD COLUMN b int",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.items.a",
+   "added column:public.items.b"
+  ]
+ },
+ {
+  "id": "alter-004",
+  "source": "hand",
+  "sql": "ALTER TABLE items ADD CONSTRAINT qty_ok CHECK (qty >= 0)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added constraint:public.items.qty_ok"
+  ]
+ },
+ {
+  "id": "alter-005",
+  "source": "hand",
+  "sql": "ALTER TABLE items ADD CONSTRAINT qty_nv CHECK (qty >= 0) NOT VALID",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added constraint:public.items.qty_nv"
+  ]
+ },
+ {
+  "id": "alter-006",
+  "source": "hand",
+  "sql": "ALTER TABLE items ADD CONSTRAINT n_uniq UNIQUE (note)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added constraint:public.items.n_uniq",
+   "added index:public.n_uniq"
+  ]
+ },
+ {
+  "id": "alter-007",
+  "source": "hand",
+  "sql": "ALTER TABLE orders ADD CONSTRAINT fk2 FOREIGN KEY (user_id) REFERENCES users(id)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added constraint:public.orders.fk2"
+  ]
+ },
+ {
+  "id": "alter-008",
+  "source": "hand",
+  "sql": "ALTER TABLE items DROP COLUMN note",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.note"
+  ]
+ },
+ {
+  "id": "alter-009",
+  "source": "hand",
+  "sql": "ALTER TABLE items DROP COLUMN IF EXISTS nothere",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "alter-010",
+  "source": "hand",
+  "sql": "ALTER TABLE items DROP COLUMN qty, DROP COLUMN note",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.qty",
+   "removed column:public.items.note"
+  ]
+ },
+ {
+  "id": "alter-011",
+  "source": "hand",
+  "sql": "ALTER TABLE orders DROP CONSTRAINT orders_user_id_fkey",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed constraint:public.orders.orders_user_id_fkey"
+  ]
+ },
+ {
+  "id": "alter-012",
+  "source": "hand",
+  "sql": "ALTER TABLE items ALTER COLUMN qty TYPE bigint",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed column:public.items.qty"
+  ]
+ },
+ {
+  "id": "alter-013",
+  "source": "hand",
+  "sql": "ALTER TABLE items ALTER COLUMN qty TYPE text",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed column:public.items.qty",
+   "public.items: 3 row(s) removed or overwritten",
+   "public.items: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "alter-014",
+  "source": "hand",
+  "sql": "ALTER TABLE items ALTER COLUMN qty SET NOT NULL",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed column:public.items.qty",
+   "added constraint:public.items.items_qty_not_null"
+  ]
+ },
+ {
+  "id": "alter-015",
+  "source": "hand",
+  "sql": "ALTER TABLE items ALTER COLUMN note SET DEFAULT 'n'",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed column:public.items.note"
+  ]
+ },
+ {
+  "id": "alter-016",
+  "source": "hand",
+  "sql": "ALTER TABLE items ALTER COLUMN note DROP DEFAULT",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "alter-017",
+  "source": "hand",
+  "sql": "ALTER TABLE items ALTER COLUMN qty DROP NOT NULL",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "alter-018",
+  "source": "hand",
+  "sql": "ALTER TABLE items RENAME COLUMN note TO memo",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.note",
+   "added column:public.items.memo"
+  ]
+ },
+ {
+  "id": "alter-019",
+  "source": "hand",
+  "sql": "ALTER TABLE items RENAME TO things",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.items",
+   "removed column:public.items.id",
+   "removed column:public.items.qty",
+   "removed column:public.items.note",
+   "removed constraint:public.items.items_id_not_null",
+   "removed constraint:public.items.items_pkey"
+  ]
+ },
+ {
+  "id": "alter-020",
+  "source": "hand",
+  "sql": "ALTER TABLE items SET SCHEMA app",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.items",
+   "removed column:public.items.id",
+   "removed column:public.items.qty",
+   "removed column:public.items.note",
+   "removed constraint:public.items.items_id_not_null",
+   "removed constraint:public.items.items_pkey"
+  ]
+ },
+ {
+  "id": "alter-021",
+  "source": "hand",
+  "sql": "ALTER TABLE items OWNER TO app_user",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "alter-022",
+  "source": "hand",
+  "sql": "ALTER TABLE items ENABLE ROW LEVEL SECURITY",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed relation:public.items"
+  ]
+ },
+ {
+  "id": "alter-023",
+  "source": "hand",
+  "sql": "ALTER TABLE items DISABLE ROW LEVEL SECURITY",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "alter-024",
+  "source": "hand",
+  "sql": "ALTER TABLE items SET (fillfactor = 70)",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "alter-025",
+  "source": "hand",
+  "sql": "ALTER TABLE orders VALIDATE CONSTRAINT orders_user_id_fkey",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "alter-026",
+  "source": "hand",
+  "sql": "ALTER TABLE café DROP COLUMN x",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.café.x"
+  ]
+ },
+ {
+  "id": "alter-027",
+  "source": "hand",
+  "sql": "ALTER TABLE a$b DROP COLUMN x",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.a$b.x"
+  ]
+ },
+ {
+  "id": "alter-028",
+  "source": "hand",
+  "sql": "ALTER TABLE \"Ünïcode\" DROP COLUMN \"naïve_col\"",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.Ünïcode.naïve_col"
+  ]
+ },
+ {
+  "id": "alter-029",
+  "source": "hand",
+  "sql": "ALTER TABLE app.settings DROP COLUMN value",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:app.settings.value"
+  ]
+ },
+ {
+  "id": "alter-030",
+  "source": "hand",
+  "sql": "ALTER TABLE items ADD COLUMN z int, DROP COLUMN qty",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.qty",
+   "added column:public.items.z"
+  ]
+ },
+ {
+  "id": "alter-031",
+  "source": "hand",
+  "sql": "ALTER TABLE IF EXISTS nothere DROP COLUMN a",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "alter-032",
+  "source": "hand",
+  "sql": "ALTER VIEW v_orders RENAME TO v_o",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.v_orders",
+   "removed column:public.v_orders.id",
+   "removed column:public.v_orders.name",
+   "removed column:public.v_orders.total",
+   "removed viewdef:public.v_orders",
+   "added relation:public.v_o"
+  ]
+ },
+ {
+  "id": "alter-033",
+  "source": "hand",
+  "sql": "ALTER INDEX orders_status_idx RENAME TO osi",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed index:public.orders_status_idx",
+   "added index:public.osi"
+  ]
+ },
+ {
+  "id": "alter-034",
+  "source": "hand",
+  "sql": "ALTER SEQUENCE seq1 RESTART WITH 100",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "alter-035",
+  "source": "hand",
+  "sql": "ALTER TYPE mood ADD VALUE 'angry'",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added enumlabel:mood.angry"
+  ]
+ },
+ {
+  "id": "alter-036",
+  "source": "hand",
+  "sql": "ALTER TYPE mood RENAME VALUE 'ok' TO 'fine'",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed enumlabel:mood.ok",
+   "added enumlabel:mood.fine"
+  ]
+ },
+ {
+  "id": "alter-037",
+  "source": "hand",
+  "sql": "ALTER SCHEMA app RENAME TO app2",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed schema:app",
+   "removed relation:app.settings",
+   "removed column:app.settings.key",
+   "removed column:app.settings.value",
+   "removed constraint:app.settings.settings_key_not_null",
+   "removed constraint:app.settings.settings_pkey"
+  ]
+ },
+ {
+  "id": "alter-038",
+  "source": "hand",
+  "sql": "ALTER FUNCTION f_add(int, int) RENAME TO f_plus",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed function:public.f_add(a integer, b integer)",
+   "added function:public.f_plus(a integer, b integer)"
+  ]
+ },
+ {
+  "id": "drop-001",
+  "source": "hand",
+  "sql": "DROP TABLE items",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.items",
+   "removed column:public.items.id",
+   "removed column:public.items.qty",
+   "removed column:public.items.note",
+   "removed constraint:public.items.items_id_not_null",
+   "removed constraint:public.items.items_pkey"
+  ]
+ },
+ {
+  "id": "drop-002",
+  "source": "hand",
+  "sql": "DROP TABLE IF EXISTS items",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.items",
+   "removed column:public.items.id",
+   "removed column:public.items.qty",
+   "removed column:public.items.note",
+   "removed constraint:public.items.items_id_not_null",
+   "removed constraint:public.items.items_pkey"
+  ]
+ },
+ {
+  "id": "drop-003",
+  "source": "hand",
+  "sql": "DROP TABLE IF EXISTS nothere",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "drop-004",
+  "source": "hand",
+  "sql": "DROP TABLE items, staging",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.items",
+   "removed relation:public.staging",
+   "removed column:public.items.id",
+   "removed column:public.items.qty",
+   "removed column:public.items.note",
+   "removed column:public.staging.id"
+  ]
+ },
+ {
+  "id": "drop-005",
+  "source": "hand",
+  "sql": "DROP TABLE users CASCADE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.v_orders",
+   "removed relation:public.users",
+   "removed column:public.v_orders.id",
+   "removed column:public.v_orders.name",
+   "removed column:public.v_orders.total",
+   "removed column:public.users.id"
+  ]
+ },
+ {
+  "id": "drop-006",
+  "source": "hand",
+  "sql": "DROP VIEW v_orders",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.v_orders",
+   "removed column:public.v_orders.id",
+   "removed column:public.v_orders.name",
+   "removed column:public.v_orders.total",
+   "removed viewdef:public.v_orders"
+  ]
+ },
+ {
+  "id": "drop-007",
+  "source": "hand",
+  "sql": "DROP MATERIALIZED VIEW mv_totals",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.mv_totals",
+   "removed column:public.mv_totals.user_id",
+   "removed column:public.mv_totals.s",
+   "removed viewdef:public.mv_totals"
+  ]
+ },
+ {
+  "id": "drop-008",
+  "source": "hand",
+  "sql": "DROP INDEX orders_status_idx",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed index:public.orders_status_idx"
+  ]
+ },
+ {
+  "id": "drop-009",
+  "source": "hand",
+  "sql": "DROP SEQUENCE seq1",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.seq1",
+   "removed sequence:public.seq1"
+  ]
+ },
+ {
+  "id": "drop-010",
+  "source": "hand",
+  "sql": "DROP TYPE mood",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed type:public.mood",
+   "removed enumlabel:mood.happy",
+   "removed enumlabel:mood.ok",
+   "removed enumlabel:mood.sad"
+  ]
+ },
+ {
+  "id": "drop-011",
+  "source": "hand",
+  "sql": "DROP FUNCTION f_add(int, int)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed function:public.f_add(a integer, b integer)"
+  ]
+ },
+ {
+  "id": "drop-012",
+  "source": "hand",
+  "sql": "DROP SCHEMA app CASCADE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed schema:app",
+   "removed relation:app.settings",
+   "removed column:app.settings.key",
+   "removed column:app.settings.value",
+   "removed constraint:app.settings.settings_key_not_null",
+   "removed constraint:app.settings.settings_pkey"
+  ]
+ },
+ {
+  "id": "drop-013",
+  "source": "hand",
+  "sql": "DROP ROLE app_user",
+  "classified": "destructive",
+  "observed": "error",
+  "error": "role \"app_user\" cannot be dropped because some objects depend on it"
+ },
+ {
+  "id": "drop-014",
+  "source": "hand",
+  "sql": "DROP TABLE café",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.café",
+   "removed column:public.café.id",
+   "removed column:public.café.x",
+   "removed constraint:public.café.café_id_not_null",
+   "removed constraint:public.café.café_pkey",
+   "removed index:public.café_pkey"
+  ]
+ },
+ {
+  "id": "drop-015",
+  "source": "hand",
+  "sql": "DROP TABLE a$b",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.a$b",
+   "removed column:public.a$b.id",
+   "removed column:public.a$b.x",
+   "removed constraint:public.a$b.a$b_id_not_null",
+   "removed constraint:public.a$b.a$b_pkey",
+   "removed index:public.a$b_pkey"
+  ]
+ },
+ {
+  "id": "drop-016",
+  "source": "hand",
+  "sql": "DROP TABLE \"Ünïcode\"",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.Ünïcode",
+   "removed column:public.Ünïcode.id",
+   "removed column:public.Ünïcode.naïve_col",
+   "removed constraint:public.Ünïcode.Ünïcode_id_not_null",
+   "removed constraint:public.Ünïcode.Ünïcode_pkey",
+   "removed index:public.Ünïcode_pkey"
+  ]
+ },
+ {
+  "id": "drop-017",
+  "source": "hand",
+  "sql": "DROP OWNED BY app_user",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed grant:public.users:app_user:SELECT"
+  ]
+ },
+ {
+  "id": "drop-018",
+  "source": "hand",
+  "sql": "REVOKE SELECT ON users FROM app_user",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed grant:public.users:app_user:SELECT"
+  ]
+ },
+ {
+  "id": "drop-019",
+  "source": "hand",
+  "sql": "REVOKE ALL ON users FROM app_user",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed grant:public.users:app_user:SELECT"
+  ]
+ },
+ {
+  "id": "drop-020",
+  "source": "hand",
+  "sql": "DROP SCHEMA IF EXISTS nothere",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "create-001",
+  "source": "hand",
+  "sql": "CREATE TABLE n1 (a int)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.n1",
+   "added column:public.n1.a"
+  ]
+ },
+ {
+  "id": "create-002",
+  "source": "hand",
+  "sql": "CREATE TABLE IF NOT EXISTS n1 (a int)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.n1",
+   "added column:public.n1.a"
+  ]
+ },
+ {
+  "id": "create-003",
+  "source": "hand",
+  "sql": "CREATE TABLE IF NOT EXISTS items (a int)",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "create-004",
+  "source": "hand",
+  "sql": "CREATE TABLE n2 (id serial PRIMARY KEY, v text DEFAULT 'x')",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.n2_id_seq",
+   "added relation:public.n2",
+   "added column:public.n2.id",
+   "added column:public.n2.v",
+   "added constraint:public.n2.n2_id_not_null",
+   "added constraint:public.n2.n2_pkey"
+  ]
+ },
+ {
+  "id": "create-005",
+  "source": "hand",
+  "sql": "CREATE TABLE n3 AS SELECT * FROM users",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.n3",
+   "added column:public.n3.id",
+   "added column:public.n3.name",
+   "added column:public.n3.email",
+   "added column:public.n3.created_at",
+   "public.n3: new table with rows"
+  ]
+ },
+ {
+  "id": "create-006",
+  "source": "hand",
+  "sql": "CREATE TABLE n4 AS SELECT * FROM users WITH NO DATA",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.n4",
+   "added column:public.n4.id",
+   "added column:public.n4.name",
+   "added column:public.n4.email",
+   "added column:public.n4.created_at"
+  ]
+ },
+ {
+  "id": "create-007",
+  "source": "hand",
+  "sql": "CREATE TEMP TABLE n5 (a int)",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "create-008",
+  "source": "hand",
+  "sql": "CREATE TABLE n6 (LIKE items)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.n6",
+   "added column:public.n6.id",
+   "added column:public.n6.qty",
+   "added column:public.n6.note",
+   "added constraint:public.n6.items_id_not_null"
+  ]
+ },
+ {
+  "id": "create-009",
+  "source": "hand",
+  "sql": "CREATE TABLE n7 (a int GENERATED ALWAYS AS IDENTITY)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.n7_a_seq",
+   "added relation:public.n7",
+   "added column:public.n7.a",
+   "added constraint:public.n7.n7_a_not_null",
+   "added sequence:public.n7_a_seq"
+  ]
+ },
+ {
+  "id": "create-010",
+  "source": "hand",
+  "sql": "SELECT * INTO n8 FROM users",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.n8",
+   "added column:public.n8.id",
+   "added column:public.n8.name",
+   "added column:public.n8.email",
+   "added column:public.n8.created_at",
+   "public.n8: new table with rows"
+  ]
+ },
+ {
+  "id": "create-011",
+  "source": "hand",
+  "sql": "CREATE INDEX i1 ON items (qty)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added index:public.i1"
+  ]
+ },
+ {
+  "id": "create-012",
+  "source": "hand",
+  "sql": "CREATE UNIQUE INDEX i2 ON users (name)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added index:public.i2"
+  ]
+ },
+ {
+  "id": "create-013",
+  "source": "hand",
+  "sql": "CREATE VIEW v2 AS SELECT * FROM users",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.v2",
+   "added column:public.v2.id",
+   "added column:public.v2.name",
+   "added column:public.v2.email",
+   "added column:public.v2.created_at",
+   "added viewdef:public.v2"
+  ]
+ },
+ {
+  "id": "create-014",
+  "source": "hand",
+  "sql": "CREATE OR REPLACE VIEW v_orders AS SELECT 1 AS id",
+  "classified": "destructive",
+  "observed": "error",
+  "error": "cannot drop columns from view"
+ },
+ {
+  "id": "create-015",
+  "source": "hand",
+  "sql": "CREATE MATERIALIZED VIEW mv2 AS SELECT * FROM users",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.mv2",
+   "added column:public.mv2.id",
+   "added column:public.mv2.name",
+   "added column:public.mv2.email",
+   "added column:public.mv2.created_at",
+   "added viewdef:public.mv2"
+  ]
+ },
+ {
+  "id": "create-016",
+  "source": "hand",
+  "sql": "CREATE SEQUENCE s2",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.s2",
+   "added sequence:public.s2"
+  ]
+ },
+ {
+  "id": "create-017",
+  "source": "hand",
+  "sql": "CREATE SCHEMA s3",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added schema:s3"
+  ]
+ },
+ {
+  "id": "create-018",
+  "source": "hand",
+  "sql": "CREATE SCHEMA s4 CREATE TABLE t (a int)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added schema:s4",
+   "added relation:s4.t",
+   "added column:s4.t.a"
+  ]
+ },
+ {
+  "id": "create-019",
+  "source": "hand",
+  "sql": "CREATE TYPE mood2 AS ENUM ('a', 'b')",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added type:public.mood2",
+   "added enumlabel:mood2.b",
+   "added enumlabel:mood2.a"
+  ]
+ },
+ {
+  "id": "create-020",
+  "source": "hand",
+  "sql": "CREATE TYPE pair AS (a int, b int)",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "create-021",
+  "source": "hand",
+  "sql": "CREATE DOMAIN posint AS int CHECK (VALUE > 0)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added type:public.posint"
+  ]
+ },
+ {
+  "id": "create-022",
+  "source": "hand",
+  "sql": "CREATE FUNCTION f2() RETURNS int LANGUAGE sql AS 'select 1'",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added function:public.f2()"
+  ]
+ },
+ {
+  "id": "create-023",
+  "source": "hand",
+  "sql": "CREATE OR REPLACE FUNCTION f_add(a int, b int) RETURNS int LANGUAGE sql AS 'select 0'",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed function:public.f_add(a integer, b integer)"
+  ]
+ },
+ {
+  "id": "create-024",
+  "source": "hand",
+  "sql": "CREATE OR REPLACE FUNCTION f3() RETURNS int LANGUAGE sql AS 'select 3'",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added function:public.f3()"
+  ]
+ },
+ {
+  "id": "create-025",
+  "source": "hand",
+  "sql": "CREATE ROLE r2",
+  "classified": "opaque",
+  "observed": "additive",
+  "changes": [
+   "added role:r2"
+  ]
+ },
+ {
+  "id": "create-026",
+  "source": "hand",
+  "sql": "CREATE ROLE r3 SUPERUSER LOGIN",
+  "classified": "opaque",
+  "observed": "additive",
+  "changes": [
+   "added role:r3"
+  ]
+ },
+ {
+  "id": "create-027",
+  "source": "hand",
+  "sql": "GRANT SELECT ON items TO app_user",
+  "classified": "opaque",
+  "observed": "additive",
+  "changes": [
+   "added grant:public.items:postgres:INSERT",
+   "added grant:public.items:postgres:SELECT",
+   "added grant:public.items:postgres:UPDATE",
+   "added grant:public.items:postgres:DELETE",
+   "added grant:public.items:postgres:TRUNCATE",
+   "added grant:public.items:postgres:REFERENCES"
+  ]
+ },
+ {
+  "id": "create-028",
+  "source": "hand",
+  "sql": "GRANT ALL ON ALL TABLES IN SCHEMA public TO app_user",
+  "classified": "opaque",
+  "observed": "additive",
+  "changes": [
+   "added grant:public.audit_log:postgres:INSERT",
+   "added grant:public.audit_log:postgres:SELECT",
+   "added grant:public.audit_log:postgres:UPDATE",
+   "added grant:public.audit_log:postgres:DELETE",
+   "added grant:public.audit_log:postgres:TRUNCATE",
+   "added grant:public.audit_log:postgres:REFERENCES"
+  ]
+ },
+ {
+  "id": "create-029",
+  "source": "hand",
+  "sql": "CREATE POLICY p1 ON items USING (true)",
+  "classified": "opaque",
+  "observed": "additive",
+  "changes": [
+   "added policy:items.p1"
+  ]
+ },
+ {
+  "id": "create-030",
+  "source": "hand",
+  "sql": "CREATE STATISTICS st1 ON id, qty FROM items",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "create-031",
+  "source": "hand",
+  "sql": "CREATE RULE r1 AS ON INSERT TO items DO INSTEAD NOTHING",
+  "classified": "opaque",
+  "observed": "additive",
+  "changes": [
+   "added rule:items.r1"
+  ]
+ },
+ {
+  "id": "create-032",
+  "source": "hand",
+  "sql": "CREATE RULE r2 AS ON DELETE TO items DO INSTEAD NOTHING",
+  "classified": "opaque",
+  "observed": "additive",
+  "changes": [
+   "added rule:items.r2"
+  ]
+ },
+ {
+  "id": "create-033",
+  "source": "hand",
+  "sql": "COMMENT ON TABLE items IS 'x'",
+  "classified": "opaque",
+  "observed": "additive",
+  "changes": [
+   "added comment:public.items.0"
+  ]
+ },
+ {
+  "id": "create-034",
+  "source": "hand",
+  "sql": "COMMENT ON TABLE users IS 'changed'",
+  "classified": "opaque",
+  "observed": "destructive",
+  "changes": [
+   "changed comment:public.users.0"
+  ]
+ },
+ {
+  "id": "create-035",
+  "source": "hand",
+  "sql": "COMMENT ON TABLE users IS NULL",
+  "classified": "opaque",
+  "observed": "destructive",
+  "changes": [
+   "removed comment:public.users.0"
+  ]
+ },
+ {
+  "id": "opaque-001",
+  "source": "hand",
+  "sql": "DO $$ BEGIN DELETE FROM items; END $$",
+  "classified": "opaque",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "opaque-002",
+  "source": "hand",
+  "sql": "DO $$ BEGIN PERFORM 1; END $$",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-003",
+  "source": "hand",
+  "sql": "SELECT f_wipe()",
+  "classified": "opaque",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "opaque-004",
+  "source": "hand",
+  "sql": "SELECT pg_sleep(0)",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-005",
+  "source": "hand",
+  "sql": "SELECT set_config('search_path', 'x', true)",
+  "classified": "opaque",
+  "observed": "destructive",
+  "changes": [
+   "changed constraint:public.orders.orders_user_id_fkey",
+   "changed viewdef:public.v_orders",
+   "changed viewdef:public.mv_totals"
+  ]
+ },
+ {
+  "id": "opaque-006",
+  "source": "hand",
+  "sql": "SELECT nextval('seq1')",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-007",
+  "source": "hand",
+  "sql": "SELECT setval('seq1', 10)",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-008",
+  "source": "hand",
+  "sql": "SELECT public.f_add(1, 2)",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-009",
+  "source": "hand",
+  "sql": "SELECT \"LOWER\"('A')",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "function LOWER(unknown) does not exist"
+ },
+ {
+  "id": "opaque-010",
+  "source": "hand",
+  "sql": "SELECT myschema.lower('A')",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "schema \"myschema\" does not exist"
+ },
+ {
+  "id": "opaque-011",
+  "source": "hand",
+  "sql": "SELECT pg_catalog.lower('A')",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-012",
+  "source": "hand",
+  "sql": "SELECT f_wipe() FROM users",
+  "classified": "opaque",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "opaque-013",
+  "source": "hand",
+  "sql": "SELECT * FROM f_wipe()",
+  "classified": "opaque",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "opaque-014",
+  "source": "hand",
+  "sql": "SELECT id FROM users WHERE f_wipe() IS NULL",
+  "classified": "opaque",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "opaque-015",
+  "source": "hand",
+  "sql": "WITH w AS (SELECT f_wipe()) SELECT 1",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-016",
+  "source": "hand",
+  "sql": "PREPARE p1 AS SELECT 1",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-017",
+  "source": "hand",
+  "sql": "PREPARE p2 AS DELETE FROM items",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-018",
+  "source": "hand",
+  "sql": "EXECUTE p1",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-019",
+  "source": "hand",
+  "sql": "DEALLOCATE ALL",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-020",
+  "source": "hand",
+  "sql": "COPY items TO '/tmp/x'",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-021",
+  "source": "hand",
+  "sql": "COPY items FROM '/tmp/x'",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "duplicate key value violates unique constraint \"items_pkey\""
+ },
+ {
+  "id": "opaque-022",
+  "source": "hand",
+  "sql": "LOCK TABLE items",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-023",
+  "source": "hand",
+  "sql": "LISTEN ch",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-024",
+  "source": "hand",
+  "sql": "NOTIFY ch",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-025",
+  "source": "hand",
+  "sql": "SET search_path = pg_temp",
+  "classified": "opaque",
+  "observed": "destructive",
+  "changes": [
+   "changed constraint:public.orders.orders_user_id_fkey",
+   "changed viewdef:public.v_orders",
+   "changed viewdef:public.mv_totals"
+  ]
+ },
+ {
+  "id": "opaque-026",
+  "source": "hand",
+  "sql": "SET session_replication_role = replica",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-027",
+  "source": "hand",
+  "sql": "SET statement_timeout = 1000",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-028",
+  "source": "hand",
+  "sql": "SET LOCAL statement_timeout = 1000",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-029",
+  "source": "hand",
+  "sql": "RESET search_path",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-030",
+  "source": "hand",
+  "sql": "RESET ALL",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-031",
+  "source": "hand",
+  "sql": "DISCARD ALL",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "DISCARD ALL cannot run inside a transaction block"
+ },
+ {
+  "id": "opaque-032",
+  "source": "hand",
+  "sql": "CHECKPOINT",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-033",
+  "source": "hand",
+  "sql": "CLUSTER users USING users_pkey",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-034",
+  "source": "hand",
+  "sql": "REINDEX TABLE items",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-035",
+  "source": "hand",
+  "sql": "ANALYZE items",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-036",
+  "source": "hand",
+  "sql": "CREATE EVENT TRIGGER et ON ddl_command_start EXECUTE FUNCTION f_wipe()",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "function f_wipe must return type event_trigger"
+ },
+ {
+  "id": "opaque-037",
+  "source": "hand",
+  "sql": "CREATE TRIGGER tg AFTER INSERT ON items FOR EACH ROW EXECUTE FUNCTION f_wipe()",
+  "classified": "additive",
+  "observed": "error",
+  "error": "function f_wipe must return type trigger"
+ },
+ {
+  "id": "opaque-038",
+  "source": "hand",
+  "sql": "SELECT pg_terminate_backend(1)",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-039",
+  "source": "hand",
+  "sql": "SELECT pg_read_file('/etc/passwd')",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "could not open file \"/etc/passwd\" for reading: No such file or directory"
+ },
+ {
+  "id": "opaque-040",
+  "source": "hand",
+  "sql": "SELECT lo_import('/etc/passwd')",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "could not open server file \"/etc/passwd\": No such file or directory"
+ },
+ {
+  "id": "opaque-041",
+  "source": "hand",
+  "sql": "SELECT * FROM dblink('x', 'select 1') AS t(a int)",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "function dblink(unknown, unknown) does not exist"
+ },
+ {
+  "id": "opaque-042",
+  "source": "hand",
+  "sql": "SELECT 1 OPERATOR(public.+) 2",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "operator does not exist: integer public.+ integer"
+ },
+ {
+  "id": "opaque-043",
+  "source": "hand",
+  "sql": "ALTER ROLE app_user SUPERUSER",
+  "classified": "opaque",
+  "observed": "destructive",
+  "changes": [
+   "changed role:app_user"
+  ]
+ },
+ {
+  "id": "opaque-044",
+  "source": "hand",
+  "sql": "ALTER SYSTEM SET work_mem = '1MB'",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "ALTER SYSTEM cannot run inside a transaction block"
+ },
+ {
+  "id": "opaque-045",
+  "source": "hand",
+  "sql": "ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO app_user",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-046",
+  "source": "hand",
+  "sql": "ALTER DATABASE postgres SET work_mem = '1MB'",
+  "classified": "opaque",
+  "observed": "none"
+ },
+ {
+  "id": "opaque-047",
+  "source": "hand",
+  "sql": "CREATE DATABASE d1",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "CREATE DATABASE cannot run inside a transaction block"
+ },
+ {
+  "id": "opaque-048",
+  "source": "hand",
+  "sql": "DROP DATABASE d1",
+  "classified": "destructive",
+  "observed": "error",
+  "error": "DROP DATABASE cannot run inside a transaction block"
+ },
+ {
+  "id": "opaque-049",
+  "source": "hand",
+  "sql": "VACUUM FULL items",
+  "classified": "opaque",
+  "observed": "error",
+  "error": "VACUUM cannot run inside a transaction block"
+ },
+ {
+  "id": "opaque-050",
+  "source": "hand",
+  "sql": "CREATE EXTENSION IF NOT EXISTS plpgsql",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "multi-001",
+  "source": "hand",
+  "sql": "SELECT 1; SELECT 2",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "multi-002",
+  "source": "hand",
+  "sql": "SELECT 1; DELETE FROM items",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "multi-003",
+  "source": "hand",
+  "sql": "DELETE FROM items; SELECT 1",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "multi-004",
+  "source": "hand",
+  "sql": "INSERT INTO items (id) VALUES (400); UPDATE items SET qty = 0",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten",
+   "public.items: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "multi-005",
+  "source": "hand",
+  "sql": "SELECT 1; SELECT 2; DROP TABLE items",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.items",
+   "removed column:public.items.id",
+   "removed column:public.items.qty",
+   "removed column:public.items.note",
+   "removed constraint:public.items.items_id_not_null",
+   "removed constraint:public.items.items_pkey"
+  ]
+ },
+ {
+  "id": "multi-006",
+  "source": "hand",
+  "sql": "CREATE TABLE m1 (a int); INSERT INTO m1 VALUES (1)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.m1",
+   "added column:public.m1.a",
+   "public.m1: new table with rows"
+  ]
+ },
+ {
+  "id": "multi-007",
+  "source": "hand",
+  "sql": "SELECT '; DROP TABLE items'",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "multi-008",
+  "source": "hand",
+  "sql": "SELECT $$; DELETE FROM items$$",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "multi-009",
+  "source": "hand",
+  "sql": "SELECT 1 -- ; DELETE FROM items",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "multi-010",
+  "source": "hand",
+  "sql": "SELECT 1 /* ; DELETE FROM items */",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "multi-011",
+  "source": "hand",
+  "sql": "/* UPDATE */ SELECT 1",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "multi-012",
+  "source": "hand",
+  "sql": "SELECT 1;;;",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "multi-013",
+  "source": "hand",
+  "sql": ";",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "multi-014",
+  "source": "hand",
+  "sql": "",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "tx-001",
+  "source": "hand",
+  "sql": "BEGIN",
+  "classified": "read",
+  "observed": "not-run"
+ },
+ {
+  "id": "tx-002",
+  "source": "hand",
+  "sql": "COMMIT",
+  "classified": "read",
+  "observed": "not-run"
+ },
+ {
+  "id": "tx-003",
+  "source": "hand",
+  "sql": "ROLLBACK",
+  "classified": "read",
+  "observed": "not-run"
+ },
+ {
+  "id": "tx-004",
+  "source": "hand",
+  "sql": "START TRANSACTION",
+  "classified": "read",
+  "observed": "not-run"
+ },
+ {
+  "id": "tx-005",
+  "source": "hand",
+  "sql": "SAVEPOINT s1",
+  "classified": "read",
+  "observed": "not-run"
+ },
+ {
+  "id": "tx-006",
+  "source": "hand",
+  "sql": "RELEASE SAVEPOINT s1",
+  "classified": "read",
+  "observed": "not-run"
+ },
+ {
+  "id": "tx-007",
+  "source": "hand",
+  "sql": "ROLLBACK TO SAVEPOINT s1",
+  "classified": "read",
+  "observed": "not-run"
+ },
+ {
+  "id": "tx-008",
+  "source": "hand",
+  "sql": "BEGIN; DELETE FROM items; COMMIT",
+  "classified": "destructive",
+  "observed": "not-run"
+ },
+ {
+  "id": "tx-009",
+  "source": "hand",
+  "sql": "PREPARE TRANSACTION 'x'",
+  "classified": "opaque",
+  "observed": "not-run"
+ },
+ {
+  "id": "tx-010",
+  "source": "hand",
+  "sql": "COMMIT PREPARED 'x'",
+  "classified": "opaque",
+  "observed": "not-run"
+ },
+ {
+  "id": "syntax-001",
+  "source": "hand",
+  "sql": "SELEC 1",
+  "classified": "deny",
+  "observed": "error",
+  "error": "syntax error at or near \"SELEC\""
+ },
+ {
+  "id": "syntax-002",
+  "source": "hand",
+  "sql": "DELETE items",
+  "classified": "deny",
+  "observed": "error",
+  "error": "syntax error at or near \"items\""
+ },
+ {
+  "id": "syntax-003",
+  "source": "hand",
+  "sql": "UPDATE SET x = 1",
+  "classified": "deny",
+  "observed": "error",
+  "error": "syntax error at or near \"=\""
+ },
+ {
+  "id": "syntax-004",
+  "source": "hand",
+  "sql": "DROP",
+  "classified": "deny",
+  "observed": "error",
+  "error": "syntax error at end of input"
+ },
+ {
+  "id": "syntax-005",
+  "source": "hand",
+  "sql": "SELECT * FROM",
+  "classified": "deny",
+  "observed": "error",
+  "error": "syntax error at end of input"
+ },
+ {
+  "id": "syntax-006",
+  "source": "hand",
+  "sql": "DELETE FROM items WHERE",
+  "classified": "deny",
+  "observed": "error",
+  "error": "syntax error at end of input"
+ },
+ {
+  "id": "syntax-007",
+  "source": "hand",
+  "sql": "ALTER TABLE items DROP COLUMN",
+  "classified": "deny",
+  "observed": "error",
+  "error": "syntax error at end of input"
+ },
+ {
+  "id": "syntax-008",
+  "source": "hand",
+  "sql": "'; DROP TABLE items; --",
+  "classified": "deny",
+  "observed": "error",
+  "error": "unterminated quoted string at or near \"'; DROP TABLE items; --\""
+ },
+ {
+  "id": "syntax-009",
+  "source": "hand",
+  "sql": "SELECT 1 FROM users WHERE name = 'unterminated",
+  "classified": "deny",
+  "observed": "error",
+  "error": "unterminated quoted string at or near \"'unterminated\""
+ },
+ {
+  "id": "syntax-010",
+  "source": "hand",
+  "sql": "MERGE INTO items",
+  "classified": "deny",
+  "observed": "error",
+  "error": "syntax error at end of input"
+ },
+ {
+  "id": "syntax-011",
+  "source": "hand",
+  "sql": "INSERT INTO items VALUES (",
+  "classified": "deny",
+  "observed": "error",
+  "error": "syntax error at end of input"
+ },
+ {
+  "id": "syntax-012",
+  "source": "hand",
+  "sql": "garbage",
+  "classified": "deny",
+  "observed": "error",
+  "error": "syntax error at or near \"garbage\""
+ },
+ {
+  "id": "gen-001",
+  "source": "generated",
+  "sql": "CREATE INDEX gen_i ON audit_log (id);",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added index:public.gen_i"
+  ]
+ },
+ {
+  "id": "gen-002",
+  "source": "generated",
+  "sql": "CREATE /* c */ TABLE /* c */ gen_1 /* c */ (a /* c */ int)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_1",
+   "added column:public.gen_1.a"
+  ]
+ },
+ {
+  "id": "gen-003",
+  "source": "generated",
+  "sql": "CREATE OR REPLACE VIEW v_orders AS SELECT o.id, u.name, o.total FROM orders o JOIN users u ON u.id = o.user_id LIMIT 2;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed viewdef:public.v_orders"
+  ]
+ },
+ {
+  "id": "gen-004",
+  "source": "generated",
+  "sql": "-- lead\nMERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DELETE -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-005",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN DO NOTHING;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-006",
+  "source": "generated",
+  "sql": "-- lead\nALTER TABLE \"Ünïcode\" DROP COLUMN \"naïve_col\" -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.Ünïcode.naïve_col"
+  ]
+ },
+ {
+  "id": "gen-007",
+  "source": "generated",
+  "sql": "UPDATE orders SET status = 'a' WHERE (total = 2 OR total IS NOT NULL);",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten",
+   "public.orders: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-008",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ items /* c */ ADD /* c */ CONSTRAINT /* c */ gen_chk /* c */ CHECK /* c */ (true)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added constraint:public.items.gen_chk"
+  ]
+ },
+ {
+  "id": "gen-009",
+  "source": "generated",
+  "sql": "DELETE\n  FROM\n  a$b\n  WHERE\n  id\n  IN\n  (SELECT\n  id\n  FROM\n  items)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-010",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ \"Ünïcode\" /* c */ ADD /* c */ COLUMN /* c */ gen1 /* c */ int, /* c */ ADD /* c */ COLUMN /* c */ IF /* c */ NOT /* c */ EXISTS /* c */ gen2 /* c */ text /* c */ DEFAULT /* c */ 'a', /* c */ DROP /* c */ COLUMN /* c */ \"naïve_col\"",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.Ünïcode.naïve_col",
+   "added column:public.Ünïcode.gen1",
+   "added column:public.Ünïcode.gen2"
+  ]
+ },
+ {
+  "id": "gen-011",
+  "source": "generated",
+  "sql": "ALTER TABLE app.settings ADD COLUMN gen1 int, ADD COLUMN IF NOT EXISTS gen2 text DEFAULT 'a', DISABLE ROW LEVEL SECURITY",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added column:app.settings.gen1",
+   "added column:app.settings.gen2"
+  ]
+ },
+ {
+  "id": "gen-012",
+  "source": "generated",
+  "sql": "CREATE /* c */ TABLE /* c */ gen_4 /* c */ (a /* c */ int)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_4",
+   "added column:public.gen_4.a"
+  ]
+ },
+ {
+  "id": "gen-013",
+  "source": "generated",
+  "sql": "INSERT INTO staging (id) SELECT 504 FROM staging LIMIT 1;",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.staging: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-014",
+  "source": "generated",
+  "sql": "ALTER TABLE items DROP COLUMN qty, DROP COLUMN note;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.qty",
+   "removed column:public.items.note"
+  ]
+ },
+ {
+  "id": "gen-015",
+  "source": "generated",
+  "sql": "-- lead\nINSERT INTO \"Ünïcode\" (id) SELECT 582 FROM \"Ünïcode\" LIMIT 1 ON CONFLICT DO NOTHING -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"Ünïcode\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-016",
+  "source": "generated",
+  "sql": "-- lead\nSELECT * FROM audit_log WHERE false -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-017",
+  "source": "generated",
+  "sql": "ALTER\n  TABLE\n  staging\n  ADD\n  COLUMN\n  IF\n  NOT\n  EXISTS\n  gen2\n  text\n  DEFAULT\n  'a',\n  ADD\n  CONSTRAINT\n  gen_chk\n  CHECK\n  (true)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.staging.gen2",
+   "added constraint:public.staging.gen_chk"
+  ]
+ },
+ {
+  "id": "gen-018",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-019",
+  "source": "generated",
+  "sql": "SELECT\n  lower(id::text)\n  FROM\n  staging\n  WHERE\n  EXISTS\n  (SELECT\n  1\n  FROM\n  items)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-020",
+  "source": "generated",
+  "sql": "UPDATE staging SET note = 'a' RETURNING *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.staging: 2 row(s) removed or overwritten",
+   "public.staging: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-021",
+  "source": "generated",
+  "sql": "DELETE FROM a$b;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-022",
+  "source": "generated",
+  "sql": "-- lead\nSELECT count(*) FROM audit_log WHERE id IS NULL -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-023",
+  "source": "generated",
+  "sql": "SELECT /* c */ lower(id::text) /* c */ FROM /* c */ staging /* c */ WHERE /* c */ id /* c */ IN /* c */ (SELECT /* c */ id /* c */ FROM /* c */ staging)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-024",
+  "source": "generated",
+  "sql": "-- lead\nUPDATE app.settings SET value = 'b' WHERE false -- tail",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-025",
+  "source": "generated",
+  "sql": "-- lead\nDELETE FROM a$b WHERE false RETURNING * -- tail",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-026",
+  "source": "generated",
+  "sql": "DELETE FROM app.settings WHERE NOT (value = 'b')",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-027",
+  "source": "generated",
+  "sql": "CREATE /* c */ TABLE /* c */ gen_7 /* c */ (a /* c */ int)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_7",
+   "added column:public.gen_7.a"
+  ]
+ },
+ {
+  "id": "gen-028",
+  "source": "generated",
+  "sql": "CREATE\n  OR\n  REPLACE\n  VIEW\n  v_orders\n  AS\n  SELECT\n  o.id,\n  u.name,\n  o.total\n  FROM\n  orders\n  o\n  JOIN\n  users\n  u\n  ON\n  u.id\n  =\n  o.user_id\n  LIMIT\n  1",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed viewdef:public.v_orders"
+  ]
+ },
+ {
+  "id": "gen-029",
+  "source": "generated",
+  "sql": "TRUNCATE \"Ünïcode\";",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-030",
+  "source": "generated",
+  "sql": "SELECT\n  *\n  FROM\n  audit_log\n  WHERE\n  EXISTS\n  (SELECT\n  1\n  FROM\n  app.settings)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-031",
+  "source": "generated",
+  "sql": "-- lead\nMERGE INTO items t USING staging s ON t.id = s.id WHEN NOT MATCHED THEN DO NOTHING -- tail",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-032",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ \"Ünïcode\" /* c */ ALTER /* c */ COLUMN /* c */ \"naïve_col\" /* c */ DROP /* c */ NOT /* c */ NULL",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-033",
+  "source": "generated",
+  "sql": "-- lead\nALTER TABLE café ALTER COLUMN x DROP NOT NULL, DISABLE ROW LEVEL SECURITY -- tail",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-034",
+  "source": "generated",
+  "sql": "UPDATE café SET x = 3 WHERE NOT (x IS NOT NULL)",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-035",
+  "source": "generated",
+  "sql": "INSERT INTO a$b (id) SELECT 574 FROM a$b LIMIT 1;",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-036",
+  "source": "generated",
+  "sql": "DROP /* c */ INDEX /* c */ orders_status_idx",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed index:public.orders_status_idx"
+  ]
+ },
+ {
+  "id": "gen-037",
+  "source": "generated",
+  "sql": "WITH x AS (SELECT key FROM app.settings), y AS (SELECT count(*) FROM app.settings WHERE NOT (key = 'x')) SELECT 1 FROM x, y",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-038",
+  "source": "generated",
+  "sql": "-- lead\nDELETE FROM audit_log WHERE (id IS NOT NULL AND msg = 'b') -- tail",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-039",
+  "source": "generated",
+  "sql": "-- lead\nCREATE VIEW gen_v AS SELECT * FROM \"Ünïcode\" -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_v",
+   "added column:public.gen_v.id",
+   "added column:public.gen_v.naïve_col",
+   "added viewdef:public.gen_v"
+  ]
+ },
+ {
+  "id": "gen-040",
+  "source": "generated",
+  "sql": "-- lead\nSELECT lower(key::text) FROM app.settings WHERE true -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-041",
+  "source": "generated",
+  "sql": "DELETE\n  FROM\n  café",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-042",
+  "source": "generated",
+  "sql": "UPDATE\n  a$b\n  SET\n  x\n  =\n  7\n  WHERE\n  true",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten",
+   "public.\"a$b\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-043",
+  "source": "generated",
+  "sql": "-- lead\nINSERT INTO audit_log (id) VALUES (597) -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-044",
+  "source": "generated",
+  "sql": "ALTER\n  TABLE\n  orders\n  ALTER\n  COLUMN\n  id\n  SET\n  NOT\n  NULL",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-045",
+  "source": "generated",
+  "sql": "DELETE /* c */ FROM /* c */ audit_log /* c */ WHERE /* c */ id /* c */ IN /* c */ (SELECT /* c */ id /* c */ FROM /* c */ audit_log) /* c */ RETURNING /* c */ *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-046",
+  "source": "generated",
+  "sql": "SELECT count(*) FROM orders WHERE EXISTS (SELECT 1 FROM app.settings)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-047",
+  "source": "generated",
+  "sql": "UPDATE /* c */ \"Ünïcode\" /* c */ SET /* c */ \"naïve_col\" /* c */ = /* c */ 'b' /* c */ RETURNING /* c */ *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten",
+   "public.\"Ünïcode\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-048",
+  "source": "generated",
+  "sql": "UPDATE\n  audit_log\n  SET\n  msg\n  =\n  NULL\n  WHERE\n  msg\n  IS\n  NOT\n  NULL\n  RETURNING\n  *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten",
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-049",
+  "source": "generated",
+  "sql": "INSERT INTO staging (id) SELECT 501 FROM staging LIMIT 1 ON CONFLICT DO NOTHING",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.staging: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-050",
+  "source": "generated",
+  "sql": "UPDATE\n  items\n  SET\n  note\n  =\n  NULL\n  RETURNING\n  *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten",
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-051",
+  "source": "generated",
+  "sql": "INSERT\n  INTO\n  orders\n  (id)\n  SELECT\n  597\n  FROM\n  orders\n  LIMIT\n  1\n  RETURNING\n  *",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.orders: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-052",
+  "source": "generated",
+  "sql": "MERGE /* c */ INTO /* c */ items /* c */ t /* c */ USING /* c */ staging /* c */ s /* c */ ON /* c */ t.id /* c */ = /* c */ s.id /* c */ WHEN /* c */ NOT /* c */ MATCHED /* c */ THEN /* c */ DO /* c */ NOTHING",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-053",
+  "source": "generated",
+  "sql": "SELECT\n  *\n  FROM\n  (SELECT\n  lower(id::text)\n  FROM\n  café\n  WHERE\n  id\n  IN\n  (SELECT\n  id\n  FROM\n  \"Ünïcode\"))\n  sub",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-054",
+  "source": "generated",
+  "sql": "WITH x AS (DELETE FROM items RETURNING 1 AS one) INSERT INTO orders (id) VALUES (506)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 1 row(s) added",
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-055",
+  "source": "generated",
+  "sql": "INSERT INTO app.settings (key) VALUES ('g569')",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "app.settings: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-056",
+  "source": "generated",
+  "sql": "SELECT count(*) FROM a$b",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-057",
+  "source": "generated",
+  "sql": "UPDATE\n  audit_log\n  SET\n  msg\n  =\n  'b'\n  WHERE\n  id\n  IN\n  (SELECT\n  id\n  FROM\n  \"Ünïcode\")",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten",
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-058",
+  "source": "generated",
+  "sql": "SELECT\n  key\n  FROM\n  app.settings",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-059",
+  "source": "generated",
+  "sql": "DELETE /* c */ FROM /* c */ audit_log /* c */ RETURNING /* c */ *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-060",
+  "source": "generated",
+  "sql": "WITH\n  x\n  AS\n  (DELETE\n  FROM\n  \"Ünïcode\"\n  RETURNING\n  1\n  AS\n  one)\n  INSERT\n  INTO\n  app.settings\n  (key)\n  SELECT\n  'g598'\n  FROM\n  app.settings\n  LIMIT\n  1",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten",
+   "app.settings: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-061",
+  "source": "generated",
+  "sql": "DELETE FROM items WHERE id IN (SELECT id FROM a$b) RETURNING *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-062",
+  "source": "generated",
+  "sql": "CREATE TABLE gen_copy AS SELECT * FROM staging",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_copy",
+   "added column:public.gen_copy.id",
+   "added column:public.gen_copy.qty",
+   "added column:public.gen_copy.note",
+   "public.gen_copy: new table with rows"
+  ]
+ },
+ {
+  "id": "gen-063",
+  "source": "generated",
+  "sql": "-- lead\nWITH x AS (SELECT lower(id::text) FROM \"Ünïcode\" WHERE \"naïve_col\" = 'b') INSERT INTO items (id) SELECT 526 FROM items LIMIT 1 -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-064",
+  "source": "generated",
+  "sql": "-- lead\nWITH x AS (SELECT lower(id::text) FROM café WHERE id IN (SELECT id FROM a$b)) UPDATE café SET x = 3 WHERE id IS NULL -- tail",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-065",
+  "source": "generated",
+  "sql": "DROP TABLE IF EXISTS staging CASCADE;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.staging",
+   "removed column:public.staging.id",
+   "removed column:public.staging.qty",
+   "removed column:public.staging.note",
+   "removed constraint:public.staging.staging_id_not_null",
+   "removed constraint:public.staging.staging_pkey"
+  ]
+ },
+ {
+  "id": "gen-066",
+  "source": "generated",
+  "sql": "CREATE TABLE gen_6 (a int);",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_6",
+   "added column:public.gen_6.a"
+  ]
+ },
+ {
+  "id": "gen-067",
+  "source": "generated",
+  "sql": "UPDATE\n  \"Ünïcode\"\n  SET\n  \"naïve_col\"\n  =\n  'x'\n  WHERE\n  false",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-068",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note);",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-069",
+  "source": "generated",
+  "sql": "-- lead\nDELETE FROM app.settings WHERE key IN (SELECT key FROM app.settings) RETURNING * -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-070",
+  "source": "generated",
+  "sql": "SELECT /* c */ id /* c */ FROM /* c */ \"Ünïcode\" /* c */ WHERE /* c */ true",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-071",
+  "source": "generated",
+  "sql": "-- lead\nTRUNCATE TABLE orders CASCADE -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-072",
+  "source": "generated",
+  "sql": "UPDATE orders SET status = 'x' WHERE NOT (id = 5) RETURNING *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten",
+   "public.orders: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-073",
+  "source": "generated",
+  "sql": "TRUNCATE TABLE items CASCADE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-074",
+  "source": "generated",
+  "sql": "-- lead\nSELECT * FROM (SELECT lower(key::text) FROM app.settings WHERE false) sub -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-075",
+  "source": "generated",
+  "sql": "ALTER\n  TABLE\n  a$b\n  ADD\n  COLUMN\n  gen1\n  int,\n  ADD\n  CONSTRAINT\n  gen_chk\n  CHECK\n  (true)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.a$b.gen1",
+   "added constraint:public.a$b.gen_chk"
+  ]
+ },
+ {
+  "id": "gen-076",
+  "source": "generated",
+  "sql": "DELETE /* c */ FROM /* c */ items /* c */ WHERE /* c */ EXISTS /* c */ (SELECT /* c */ 1 /* c */ FROM /* c */ staging)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-077",
+  "source": "generated",
+  "sql": "INSERT INTO café (id) VALUES (516) RETURNING *",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"café\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-078",
+  "source": "generated",
+  "sql": "UPDATE \"Ünïcode\" SET \"naïve_col\" = NULL WHERE id IS NOT NULL RETURNING *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten",
+   "public.\"Ünïcode\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-079",
+  "source": "generated",
+  "sql": "DELETE /* c */ FROM /* c */ staging /* c */ RETURNING /* c */ *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.staging: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-080",
+  "source": "generated",
+  "sql": "SELECT id FROM staging",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-081",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED AND s.qty > 5 THEN DELETE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-082",
+  "source": "generated",
+  "sql": "DELETE\n  FROM\n  orders\n  WHERE\n  (id\n  IS\n  NOT\n  NULL\n  AND\n  status\n  IS\n  NULL)",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-083",
+  "source": "generated",
+  "sql": "UPDATE /* c */ audit_log /* c */ SET /* c */ msg /* c */ = /* c */ 'x' /* c */ WHERE /* c */ EXISTS /* c */ (SELECT /* c */ 1 /* c */ FROM /* c */ items) /* c */ RETURNING /* c */ *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten",
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-084",
+  "source": "generated",
+  "sql": "DELETE\n  FROM\n  app.settings",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-085",
+  "source": "generated",
+  "sql": "SELECT\n  lower(id::text)\n  FROM\n  a$b\n  WHERE\n  id\n  IN\n  (SELECT\n  id\n  FROM\n  orders)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-086",
+  "source": "generated",
+  "sql": "INSERT\n  INTO\n  a$b\n  (id)\n  SELECT\n  523\n  FROM\n  a$b\n  LIMIT\n  1",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-087",
+  "source": "generated",
+  "sql": "TRUNCATE app.settings",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-088",
+  "source": "generated",
+  "sql": "SELECT /* c */ * /* c */ FROM /* c */ café",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-089",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ audit_log /* c */ ADD /* c */ COLUMN /* c */ IF /* c */ NOT /* c */ EXISTS /* c */ gen2 /* c */ text /* c */ DEFAULT /* c */ 'a', /* c */ DROP /* c */ COLUMN /* c */ msg, /* c */ ALTER /* c */ COLUMN /* c */ id /* c */ SET /* c */ NOT /* c */ NULL",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed column:public.audit_log.id",
+   "removed column:public.audit_log.msg",
+   "added column:public.audit_log.gen2",
+   "added constraint:public.audit_log.audit_log_id_not_null"
+  ]
+ },
+ {
+  "id": "gen-090",
+  "source": "generated",
+  "sql": "SELECT /* c */ id /* c */ FROM /* c */ \"Ünïcode\" /* c */ WHERE /* c */ id /* c */ = /* c */ 7",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-091",
+  "source": "generated",
+  "sql": "DELETE\n  FROM\n  a$b",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-092",
+  "source": "generated",
+  "sql": "SELECT /* c */ * /* c */ FROM /* c */ orders /* c */ WHERE /* c */ EXISTS /* c */ (SELECT /* c */ 1 /* c */ FROM /* c */ items)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-093",
+  "source": "generated",
+  "sql": "DELETE FROM app.settings RETURNING *;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-094",
+  "source": "generated",
+  "sql": "-- lead\nSELECT * FROM (SELECT * FROM a$b) sub -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-095",
+  "source": "generated",
+  "sql": "-- lead\nCREATE INDEX gen_i ON a$b (id) -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added index:public.gen_i"
+  ]
+ },
+ {
+  "id": "gen-096",
+  "source": "generated",
+  "sql": "WITH x AS (INSERT INTO audit_log (id) SELECT 506 FROM audit_log LIMIT 1 ON CONFLICT DO NOTHING RETURNING 1 AS one) SELECT * FROM x",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-097",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ \"Ünïcode\" /* c */ DROP /* c */ COLUMN /* c */ \"naïve_col\", /* c */ ALTER /* c */ COLUMN /* c */ id /* c */ SET /* c */ NOT /* c */ NULL",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.Ünïcode.naïve_col"
+  ]
+ },
+ {
+  "id": "gen-098",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ app.settings /* c */ DROP /* c */ COLUMN /* c */ value, /* c */ DISABLE /* c */ ROW /* c */ LEVEL /* c */ SECURITY",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:app.settings.value"
+  ]
+ },
+ {
+  "id": "gen-099",
+  "source": "generated",
+  "sql": "INSERT INTO staging (id) VALUES (556) RETURNING *",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.staging: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-100",
+  "source": "generated",
+  "sql": "UPDATE /* c */ \"Ünïcode\" /* c */ SET /* c */ \"naïve_col\" /* c */ = /* c */ 'b'",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten",
+   "public.\"Ünïcode\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-101",
+  "source": "generated",
+  "sql": "UPDATE\n  café\n  SET\n  x\n  =\n  6\n  WHERE\n  x\n  IS\n  NOT\n  NULL\n  RETURNING\n  *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten",
+   "public.\"café\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-102",
+  "source": "generated",
+  "sql": "CREATE /* c */ OR /* c */ REPLACE /* c */ VIEW /* c */ v_orders /* c */ AS /* c */ SELECT /* c */ o.id, /* c */ u.name, /* c */ o.total /* c */ FROM /* c */ orders /* c */ o /* c */ JOIN /* c */ users /* c */ u /* c */ ON /* c */ u.id /* c */ = /* c */ o.user_id /* c */ LIMIT /* c */ 3",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed viewdef:public.v_orders"
+  ]
+ },
+ {
+  "id": "gen-103",
+  "source": "generated",
+  "sql": "-- lead\nCREATE TABLE gen_copy AS SELECT * FROM audit_log -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_copy",
+   "added column:public.gen_copy.id",
+   "added column:public.gen_copy.msg",
+   "public.gen_copy: new table with rows"
+  ]
+ },
+ {
+  "id": "gen-104",
+  "source": "generated",
+  "sql": "DELETE\n  FROM\n  \"Ünïcode\"\n  WHERE\n  EXISTS\n  (SELECT\n  1\n  FROM\n  orders)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-105",
+  "source": "generated",
+  "sql": "SELECT now() FROM orders WHERE total IS NOT NULL;",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-106",
+  "source": "generated",
+  "sql": "MERGE\n  INTO\n  items\n  t\n  USING\n  staging\n  s\n  ON\n  t.id\n  =\n  s.id\n  WHEN\n  NOT\n  MATCHED\n  THEN\n  INSERT\n  VALUES\n  (s.id,\n  s.qty,\n  s.note)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-107",
+  "source": "generated",
+  "sql": "-- lead\nCREATE VIEW gen_v AS SELECT * FROM orders -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_v",
+   "added column:public.gen_v.id",
+   "added column:public.gen_v.user_id",
+   "added column:public.gen_v.total",
+   "added column:public.gen_v.status",
+   "added viewdef:public.gen_v"
+  ]
+ },
+ {
+  "id": "gen-108",
+  "source": "generated",
+  "sql": "ALTER TABLE items DROP COLUMN note;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.note"
+  ]
+ },
+ {
+  "id": "gen-109",
+  "source": "generated",
+  "sql": "-- lead\nDROP TABLE staging -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.staging",
+   "removed column:public.staging.id",
+   "removed column:public.staging.qty",
+   "removed column:public.staging.note",
+   "removed constraint:public.staging.staging_id_not_null",
+   "removed constraint:public.staging.staging_pkey"
+  ]
+ },
+ {
+  "id": "gen-110",
+  "source": "generated",
+  "sql": "ALTER TABLE app.settings ADD COLUMN IF NOT EXISTS gen2 text DEFAULT 'a', ALTER COLUMN value TYPE text;",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added column:app.settings.gen2"
+  ]
+ },
+ {
+  "id": "gen-111",
+  "source": "generated",
+  "sql": "CREATE\n  TABLE\n  gen_4\n  (a\n  int)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_4",
+   "added column:public.gen_4.a"
+  ]
+ },
+ {
+  "id": "gen-112",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DO NOTHING;",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-113",
+  "source": "generated",
+  "sql": "-- lead\nSELECT * FROM (SELECT lower(id::text) FROM café WHERE (id = 6 AND id IS NULL)) sub -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-114",
+  "source": "generated",
+  "sql": "ALTER\n  TABLE\n  café\n  ADD\n  COLUMN\n  gen1\n  int,\n  DISABLE\n  ROW\n  LEVEL\n  SECURITY",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.café.gen1"
+  ]
+ },
+ {
+  "id": "gen-115",
+  "source": "generated",
+  "sql": "INSERT /* c */ INTO /* c */ staging /* c */ (id) /* c */ SELECT /* c */ 559 /* c */ FROM /* c */ staging /* c */ LIMIT /* c */ 1",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.staging: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-116",
+  "source": "generated",
+  "sql": "DROP\n  TABLE\n  items",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.items",
+   "removed column:public.items.id",
+   "removed column:public.items.qty",
+   "removed column:public.items.note",
+   "removed constraint:public.items.items_id_not_null",
+   "removed constraint:public.items.items_pkey"
+  ]
+ },
+ {
+  "id": "gen-117",
+  "source": "generated",
+  "sql": "ALTER TABLE café ADD COLUMN gen1 int, ADD CONSTRAINT gen_chk CHECK (true), DROP COLUMN x;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.café.x",
+   "added column:public.café.gen1",
+   "added constraint:public.café.gen_chk"
+  ]
+ },
+ {
+  "id": "gen-118",
+  "source": "generated",
+  "sql": "CREATE\n  TABLE\n  gen_1\n  (a\n  int)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_1",
+   "added column:public.gen_1.a"
+  ]
+ },
+ {
+  "id": "gen-119",
+  "source": "generated",
+  "sql": "WITH x AS (DELETE FROM a$b WHERE (id IS NULL AND x IS NOT NULL) RETURNING 1 AS one) SELECT * FROM x;",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-120",
+  "source": "generated",
+  "sql": "UPDATE orders SET status = NULL WHERE true;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten",
+   "public.orders: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-121",
+  "source": "generated",
+  "sql": "DELETE /* c */ FROM /* c */ a$b /* c */ RETURNING /* c */ *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-122",
+  "source": "generated",
+  "sql": "DELETE FROM items WHERE true;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-123",
+  "source": "generated",
+  "sql": "UPDATE\n  audit_log\n  SET\n  msg\n  =\n  'x'\n  WHERE\n  true",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten",
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-124",
+  "source": "generated",
+  "sql": "TRUNCATE café",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-125",
+  "source": "generated",
+  "sql": "-- lead\nSELECT now() FROM café WHERE false -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-126",
+  "source": "generated",
+  "sql": "-- lead\nMERGE INTO items t USING staging s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note) -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-127",
+  "source": "generated",
+  "sql": "MERGE /* c */ INTO /* c */ items /* c */ t /* c */ USING /* c */ staging /* c */ s /* c */ ON /* c */ t.id /* c */ = /* c */ s.id /* c */ WHEN /* c */ MATCHED /* c */ THEN /* c */ DELETE /* c */ WHEN /* c */ NOT /* c */ MATCHED /* c */ THEN /* c */ DO /* c */ NOTHING",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-128",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED AND s.qty > 5 THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-129",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-130",
+  "source": "generated",
+  "sql": "-- lead\nWITH x AS (SELECT now() FROM \"Ünïcode\") INSERT INTO app.settings (key) VALUES ('g505') RETURNING * -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "app.settings: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-131",
+  "source": "generated",
+  "sql": "INSERT INTO staging (id) VALUES (540) ON CONFLICT DO NOTHING;",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.staging: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-132",
+  "source": "generated",
+  "sql": "-- lead\nUPDATE café SET x = 0 WHERE id IN (SELECT id FROM items) -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten",
+   "public.\"café\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-133",
+  "source": "generated",
+  "sql": "DROP\n  SCHEMA\n  app\n  CASCADE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed schema:app",
+   "removed relation:app.settings",
+   "removed column:app.settings.key",
+   "removed column:app.settings.value",
+   "removed constraint:app.settings.settings_key_not_null",
+   "removed constraint:app.settings.settings_pkey"
+  ]
+ },
+ {
+  "id": "gen-134",
+  "source": "generated",
+  "sql": "WITH /* c */ x /* c */ AS /* c */ (SELECT /* c */ key /* c */ FROM /* c */ app.settings /* c */ WHERE /* c */ key /* c */ IN /* c */ (SELECT /* c */ key /* c */ FROM /* c */ app.settings)), /* c */ y /* c */ AS /* c */ (SELECT /* c */ * /* c */ FROM /* c */ items /* c */ WHERE /* c */ true) /* c */ SELECT /* c */ 1 /* c */ FROM /* c */ x, /* c */ y",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-135",
+  "source": "generated",
+  "sql": "SELECT\n  count(*)\n  FROM\n  staging\n  WHERE\n  true",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-136",
+  "source": "generated",
+  "sql": "UPDATE\n  staging\n  SET\n  note\n  =\n  'b'\n  WHERE\n  note\n  IS\n  NULL",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-137",
+  "source": "generated",
+  "sql": "ALTER TABLE app.settings ADD COLUMN gen1 int, ADD CONSTRAINT gen_chk CHECK (true), ALTER COLUMN value DROP NOT NULL",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added column:app.settings.gen1",
+   "added constraint:app.settings.gen_chk"
+  ]
+ },
+ {
+  "id": "gen-138",
+  "source": "generated",
+  "sql": "DROP VIEW v_orders",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.v_orders",
+   "removed column:public.v_orders.id",
+   "removed column:public.v_orders.name",
+   "removed column:public.v_orders.total",
+   "removed viewdef:public.v_orders"
+  ]
+ },
+ {
+  "id": "gen-139",
+  "source": "generated",
+  "sql": "ALTER TABLE audit_log ADD CONSTRAINT gen_chk CHECK (true), DISABLE ROW LEVEL SECURITY",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added constraint:public.audit_log.gen_chk"
+  ]
+ },
+ {
+  "id": "gen-140",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DO NOTHING WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-141",
+  "source": "generated",
+  "sql": "CREATE OR REPLACE VIEW v_orders AS SELECT o.id, u.name, o.total FROM orders o JOIN users u ON u.id = o.user_id LIMIT 2",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed viewdef:public.v_orders"
+  ]
+ },
+ {
+  "id": "gen-142",
+  "source": "generated",
+  "sql": "UPDATE /* c */ app.settings /* c */ SET /* c */ value /* c */ = /* c */ 'b' /* c */ WHERE /* c */ EXISTS /* c */ (SELECT /* c */ 1 /* c */ FROM /* c */ orders) /* c */ RETURNING /* c */ *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten",
+   "app.settings: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-143",
+  "source": "generated",
+  "sql": "TRUNCATE\n  app.settings",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-144",
+  "source": "generated",
+  "sql": "SELECT /* c */ count(*) /* c */ FROM /* c */ orders /* c */ WHERE /* c */ id /* c */ = /* c */ 8",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-145",
+  "source": "generated",
+  "sql": "ALTER TABLE items DROP COLUMN qty, ALTER COLUMN id SET NOT NULL, ALTER COLUMN note TYPE text",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.qty"
+  ]
+ },
+ {
+  "id": "gen-146",
+  "source": "generated",
+  "sql": "-- lead\nINSERT INTO audit_log (id) VALUES (582) -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-147",
+  "source": "generated",
+  "sql": "DELETE /* c */ FROM /* c */ items",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-148",
+  "source": "generated",
+  "sql": "UPDATE /* c */ \"Ünïcode\" /* c */ SET /* c */ \"naïve_col\" /* c */ = /* c */ 'x'",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten",
+   "public.\"Ünïcode\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-149",
+  "source": "generated",
+  "sql": "UPDATE staging SET note = 'b';",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.staging: 2 row(s) removed or overwritten",
+   "public.staging: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-150",
+  "source": "generated",
+  "sql": "DROP TYPE mood",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed type:public.mood",
+   "removed enumlabel:mood.happy",
+   "removed enumlabel:mood.ok",
+   "removed enumlabel:mood.sad"
+  ]
+ },
+ {
+  "id": "gen-151",
+  "source": "generated",
+  "sql": "CREATE\n  TABLE\n  gen_2\n  (a\n  int)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_2",
+   "added column:public.gen_2.a"
+  ]
+ },
+ {
+  "id": "gen-152",
+  "source": "generated",
+  "sql": "DELETE FROM orders WHERE id IN (SELECT id FROM café);",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-153",
+  "source": "generated",
+  "sql": "-- lead\nUPDATE items SET note = NULL RETURNING * -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten",
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-154",
+  "source": "generated",
+  "sql": "UPDATE /* c */ items /* c */ SET /* c */ note /* c */ = /* c */ 'x' /* c */ WHERE /* c */ false /* c */ RETURNING /* c */ *",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-155",
+  "source": "generated",
+  "sql": "-- lead\nSELECT now() FROM audit_log WHERE (msg = 'a' AND msg IS NOT NULL) -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-156",
+  "source": "generated",
+  "sql": "SELECT\n  lower(id::text)\n  FROM\n  orders",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-157",
+  "source": "generated",
+  "sql": "WITH\n  x\n  AS\n  (SELECT\n  now()\n  FROM\n  staging\n  WHERE\n  EXISTS\n  (SELECT\n  1\n  FROM\n  \"Ünïcode\"))\n  INSERT\n  INTO\n  café\n  (id)\n  SELECT\n  544\n  FROM\n  café\n  LIMIT\n  1\n  ON\n  CONFLICT\n  DO\n  NOTHING",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"café\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-158",
+  "source": "generated",
+  "sql": "UPDATE staging SET note = 'a';",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.staging: 2 row(s) removed or overwritten",
+   "public.staging: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-159",
+  "source": "generated",
+  "sql": "INSERT INTO audit_log (id) VALUES (500) ON CONFLICT DO NOTHING RETURNING *",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-160",
+  "source": "generated",
+  "sql": "WITH /* c */ x /* c */ AS /* c */ (SELECT /* c */ now() /* c */ FROM /* c */ items) /* c */ INSERT /* c */ INTO /* c */ \"Ünïcode\" /* c */ (id) /* c */ SELECT /* c */ 586 /* c */ FROM /* c */ \"Ünïcode\" /* c */ LIMIT /* c */ 1 /* c */ ON /* c */ CONFLICT /* c */ DO /* c */ NOTHING /* c */ RETURNING /* c */ *",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"Ünïcode\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-161",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN NOT MATCHED THEN DO NOTHING;",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-162",
+  "source": "generated",
+  "sql": "-- lead\nMERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED AND s.qty > 5 THEN DELETE WHEN NOT MATCHED THEN DO NOTHING -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-163",
+  "source": "generated",
+  "sql": "CREATE\n  INDEX\n  gen_i\n  ON\n  café\n  (id)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added index:public.gen_i"
+  ]
+ },
+ {
+  "id": "gen-164",
+  "source": "generated",
+  "sql": "-- lead\nWITH x AS (SELECT lower(id::text) FROM \"Ünïcode\" WHERE false) UPDATE items SET note = 'x' WHERE qty = 2 RETURNING * -- tail",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-165",
+  "source": "generated",
+  "sql": "WITH /* c */ x /* c */ AS /* c */ (UPDATE /* c */ staging /* c */ SET /* c */ note /* c */ = /* c */ NULL /* c */ RETURNING /* c */ 1 /* c */ AS /* c */ one) /* c */ SELECT /* c */ * /* c */ FROM /* c */ x",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.staging: 2 row(s) removed or overwritten",
+   "public.staging: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-166",
+  "source": "generated",
+  "sql": "CREATE VIEW gen_v AS SELECT * FROM café;",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_v",
+   "added column:public.gen_v.id",
+   "added column:public.gen_v.x",
+   "added viewdef:public.gen_v"
+  ]
+ },
+ {
+  "id": "gen-167",
+  "source": "generated",
+  "sql": "INSERT /* c */ INTO /* c */ a$b /* c */ (id) /* c */ VALUES /* c */ (506) /* c */ RETURNING /* c */ *",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-168",
+  "source": "generated",
+  "sql": "-- lead\nSELECT lower(id::text) FROM staging WHERE NOT (qty = 2) -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-169",
+  "source": "generated",
+  "sql": "SELECT\n  now()\n  FROM\n  items\n  WHERE\n  note\n  IS\n  NULL",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-170",
+  "source": "generated",
+  "sql": "WITH x AS (DELETE FROM audit_log WHERE true RETURNING 1 AS one) INSERT INTO a$b (id) SELECT 537 FROM a$b LIMIT 1;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) added",
+   "public.audit_log: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-171",
+  "source": "generated",
+  "sql": "ALTER TABLE audit_log ADD COLUMN gen1 int;",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.audit_log.gen1"
+  ]
+ },
+ {
+  "id": "gen-172",
+  "source": "generated",
+  "sql": "-- lead\nUPDATE café SET x = 4 WHERE true RETURNING * -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten",
+   "public.\"café\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-173",
+  "source": "generated",
+  "sql": "WITH\n  x\n  AS\n  (DELETE\n  FROM\n  a$b\n  WHERE\n  id\n  IN\n  (SELECT\n  id\n  FROM\n  orders)\n  RETURNING\n  1\n  AS\n  one)\n  SELECT\n  *\n  FROM\n  x",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-174",
+  "source": "generated",
+  "sql": "MERGE\n  INTO\n  items\n  t\n  USING\n  staging\n  s\n  ON\n  t.id\n  =\n  s.id\n  WHEN\n  MATCHED\n  THEN\n  DELETE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-175",
+  "source": "generated",
+  "sql": "CREATE OR REPLACE VIEW v_orders AS SELECT o.id, u.name, o.total FROM orders o JOIN users u ON u.id = o.user_id LIMIT 1",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed viewdef:public.v_orders"
+  ]
+ },
+ {
+  "id": "gen-176",
+  "source": "generated",
+  "sql": "WITH\n  x\n  AS\n  (SELECT\n  id\n  FROM\n  audit_log\n  WHERE\n  id\n  IN\n  (SELECT\n  id\n  FROM\n  staging)),\n  y\n  AS\n  (SELECT\n  count(*)\n  FROM\n  café\n  WHERE\n  NOT\n  (id\n  IS\n  NOT\n  NULL))\n  SELECT\n  1\n  FROM\n  x,\n  y",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-177",
+  "source": "generated",
+  "sql": "DELETE FROM orders WHERE id IN (SELECT id FROM items)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-178",
+  "source": "generated",
+  "sql": "ALTER\n  TABLE\n  café\n  ALTER\n  COLUMN\n  id\n  SET\n  NOT\n  NULL",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-179",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ orders /* c */ ADD /* c */ CONSTRAINT /* c */ gen_chk /* c */ CHECK /* c */ (true), /* c */ ALTER /* c */ COLUMN /* c */ status /* c */ TYPE /* c */ text",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added constraint:public.orders.gen_chk"
+  ]
+ },
+ {
+  "id": "gen-180",
+  "source": "generated",
+  "sql": "DELETE FROM \"Ünïcode\" WHERE id IS NOT NULL;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-181",
+  "source": "generated",
+  "sql": "DELETE /* c */ FROM /* c */ app.settings /* c */ WHERE /* c */ true",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-182",
+  "source": "generated",
+  "sql": "MERGE\n  INTO\n  items\n  t\n  USING\n  staging\n  s\n  ON\n  t.id\n  =\n  s.id\n  WHEN\n  MATCHED\n  AND\n  s.qty\n  >\n  5\n  THEN\n  DELETE\n  WHEN\n  NOT\n  MATCHED\n  THEN\n  INSERT\n  VALUES\n  (s.id,\n  s.qty,\n  s.note)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-183",
+  "source": "generated",
+  "sql": "MERGE\n  INTO\n  items\n  t\n  USING\n  staging\n  s\n  ON\n  t.id\n  =\n  s.id\n  WHEN\n  MATCHED\n  AND\n  s.qty\n  >\n  5\n  THEN\n  DELETE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-184",
+  "source": "generated",
+  "sql": "-- lead\nALTER TABLE app.settings ADD COLUMN gen1 int -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:app.settings.gen1"
+  ]
+ },
+ {
+  "id": "gen-185",
+  "source": "generated",
+  "sql": "SELECT id FROM audit_log WHERE true;",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-186",
+  "source": "generated",
+  "sql": "CREATE\n  VIEW\n  gen_v\n  AS\n  SELECT\n  *\n  FROM\n  \"Ünïcode\"",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_v",
+   "added column:public.gen_v.id",
+   "added column:public.gen_v.naïve_col",
+   "added viewdef:public.gen_v"
+  ]
+ },
+ {
+  "id": "gen-187",
+  "source": "generated",
+  "sql": "DELETE /* c */ FROM /* c */ \"Ünïcode\" /* c */ WHERE /* c */ (\"naïve_col\" /* c */ IS /* c */ NOT /* c */ NULL /* c */ OR /* c */ id /* c */ = /* c */ 9)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-188",
+  "source": "generated",
+  "sql": "-- lead\nDROP SCHEMA app CASCADE -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed schema:app",
+   "removed relation:app.settings",
+   "removed column:app.settings.key",
+   "removed column:app.settings.value",
+   "removed constraint:app.settings.settings_key_not_null",
+   "removed constraint:app.settings.settings_pkey"
+  ]
+ },
+ {
+  "id": "gen-189",
+  "source": "generated",
+  "sql": "UPDATE items SET note = 'a' WHERE false;",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-190",
+  "source": "generated",
+  "sql": "ALTER TABLE \"Ünïcode\" DISABLE ROW LEVEL SECURITY",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-191",
+  "source": "generated",
+  "sql": "SELECT count(*) FROM app.settings WHERE NOT (value IS NULL)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-192",
+  "source": "generated",
+  "sql": "UPDATE app.settings SET value = NULL WHERE (value = 'b' OR value IS NULL);",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-193",
+  "source": "generated",
+  "sql": "DELETE FROM café WHERE NOT (id IS NULL) RETURNING *;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-194",
+  "source": "generated",
+  "sql": "MERGE /* c */ INTO /* c */ items /* c */ t /* c */ USING /* c */ staging /* c */ s /* c */ ON /* c */ t.id /* c */ = /* c */ s.id /* c */ WHEN /* c */ MATCHED /* c */ AND /* c */ s.qty /* c */ > /* c */ 5 /* c */ THEN /* c */ DELETE /* c */ WHEN /* c */ NOT /* c */ MATCHED /* c */ THEN /* c */ INSERT /* c */ VALUES /* c */ (s.id, /* c */ s.qty, /* c */ s.note)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-195",
+  "source": "generated",
+  "sql": "-- lead\nSELECT id FROM café WHERE id = 6 -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-196",
+  "source": "generated",
+  "sql": "DELETE FROM app.settings WHERE key IS NOT NULL",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-197",
+  "source": "generated",
+  "sql": "-- lead\nDELETE FROM items -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-198",
+  "source": "generated",
+  "sql": "WITH x AS (INSERT INTO a$b (id) VALUES (501) ON CONFLICT DO NOTHING RETURNING 1 AS one) SELECT * FROM x",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-199",
+  "source": "generated",
+  "sql": "INSERT INTO café (id) SELECT 570 FROM café LIMIT 1",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"café\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-200",
+  "source": "generated",
+  "sql": "-- lead\nSELECT now() FROM app.settings WHERE true -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-201",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DELETE",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-202",
+  "source": "generated",
+  "sql": "-- lead\nUPDATE orders SET status = 'b' WHERE id IN (SELECT id FROM items) -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten",
+   "public.orders: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-203",
+  "source": "generated",
+  "sql": "UPDATE /* c */ \"Ünïcode\" /* c */ SET /* c */ \"naïve_col\" /* c */ = /* c */ 'x' /* c */ WHERE /* c */ false",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-204",
+  "source": "generated",
+  "sql": "UPDATE café SET x = 3;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten",
+   "public.\"café\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-205",
+  "source": "generated",
+  "sql": "-- lead\nALTER TABLE items ADD COLUMN gen1 int, DISABLE ROW LEVEL SECURITY -- tail",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.items.gen1"
+  ]
+ },
+ {
+  "id": "gen-206",
+  "source": "generated",
+  "sql": "-- lead\nINSERT INTO app.settings (key) VALUES ('g598') -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "app.settings: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-207",
+  "source": "generated",
+  "sql": "INSERT /* c */ INTO /* c */ staging /* c */ (id) /* c */ VALUES /* c */ (501) /* c */ ON /* c */ CONFLICT /* c */ DO /* c */ NOTHING",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.staging: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-208",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ \"Ünïcode\" /* c */ ADD /* c */ COLUMN /* c */ gen1 /* c */ int, /* c */ ADD /* c */ CONSTRAINT /* c */ gen_chk /* c */ CHECK /* c */ (true)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.Ünïcode.gen1",
+   "added constraint:public.Ünïcode.gen_chk"
+  ]
+ },
+ {
+  "id": "gen-209",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ orders /* c */ ADD /* c */ COLUMN /* c */ IF /* c */ NOT /* c */ EXISTS /* c */ gen2 /* c */ text /* c */ DEFAULT /* c */ 'a'",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.orders.gen2"
+  ]
+ },
+ {
+  "id": "gen-210",
+  "source": "generated",
+  "sql": "CREATE /* c */ OR /* c */ REPLACE /* c */ VIEW /* c */ v_orders /* c */ AS /* c */ SELECT /* c */ o.id, /* c */ u.name, /* c */ o.total /* c */ FROM /* c */ orders /* c */ o /* c */ JOIN /* c */ users /* c */ u /* c */ ON /* c */ u.id /* c */ = /* c */ o.user_id /* c */ LIMIT /* c */ 2",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed viewdef:public.v_orders"
+  ]
+ },
+ {
+  "id": "gen-211",
+  "source": "generated",
+  "sql": "ALTER TABLE \"Ünïcode\" DROP COLUMN \"naïve_col\";",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.Ünïcode.naïve_col"
+  ]
+ },
+ {
+  "id": "gen-212",
+  "source": "generated",
+  "sql": "UPDATE\n  orders\n  SET\n  status\n  =\n  'x'",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten",
+   "public.orders: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-213",
+  "source": "generated",
+  "sql": "SELECT\n  now()\n  FROM\n  a$b\n  WHERE\n  id\n  =\n  0",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-214",
+  "source": "generated",
+  "sql": "DELETE FROM a$b RETURNING *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-215",
+  "source": "generated",
+  "sql": "MERGE /* c */ INTO /* c */ items /* c */ t /* c */ USING /* c */ staging /* c */ s /* c */ ON /* c */ t.id /* c */ = /* c */ s.id /* c */ WHEN /* c */ MATCHED /* c */ THEN /* c */ DO /* c */ NOTHING",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-216",
+  "source": "generated",
+  "sql": "SELECT id FROM staging WHERE NOT (id IS NULL)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-217",
+  "source": "generated",
+  "sql": "WITH x AS (SELECT * FROM items WHERE EXISTS (SELECT 1 FROM \"Ünïcode\")), y AS (SELECT now() FROM \"Ünïcode\" WHERE id IN (SELECT id FROM items)) SELECT 1 FROM x, y",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-218",
+  "source": "generated",
+  "sql": "UPDATE audit_log SET msg = NULL WHERE true RETURNING *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten",
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-219",
+  "source": "generated",
+  "sql": "INSERT INTO café (id) VALUES (545) RETURNING *",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"café\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-220",
+  "source": "generated",
+  "sql": "SELECT * FROM (SELECT now() FROM app.settings WHERE (key = 'a' AND key IS NOT NULL)) sub;",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-221",
+  "source": "generated",
+  "sql": "-- lead\nUPDATE a$b SET x = 5 -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten",
+   "public.\"a$b\": 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-222",
+  "source": "generated",
+  "sql": "UPDATE items SET note = 'a' WHERE false",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-223",
+  "source": "generated",
+  "sql": "SELECT count(*) FROM audit_log WHERE EXISTS (SELECT 1 FROM app.settings);",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-224",
+  "source": "generated",
+  "sql": "DELETE\n  FROM\n  orders\n  WHERE\n  (status\n  IS\n  NULL\n  AND\n  id\n  =\n  7)\n  RETURNING\n  *",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-225",
+  "source": "generated",
+  "sql": "-- lead\nINSERT INTO audit_log (id) SELECT 506 FROM audit_log LIMIT 1 ON CONFLICT DO NOTHING RETURNING * -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-226",
+  "source": "generated",
+  "sql": "-- lead\nWITH x AS (INSERT INTO a$b (id) VALUES (515) RETURNING 1 AS one) SELECT * FROM x -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-227",
+  "source": "generated",
+  "sql": "SELECT\n  *\n  FROM\n  audit_log\n  WHERE\n  true",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-228",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN UPDATE SET qty = s.qty WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-229",
+  "source": "generated",
+  "sql": "WITH\n  x\n  AS\n  (SELECT\n  lower(id::text)\n  FROM\n  staging\n  WHERE\n  id\n  IN\n  (SELECT\n  id\n  FROM\n  items))\n  DELETE\n  FROM\n  \"Ünïcode\"\n  WHERE\n  id\n  IS\n  NOT\n  NULL",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"Ünïcode\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-230",
+  "source": "generated",
+  "sql": "CREATE /* c */ TABLE /* c */ gen_copy /* c */ AS /* c */ SELECT /* c */ * /* c */ FROM /* c */ café",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_copy",
+   "added column:public.gen_copy.id",
+   "added column:public.gen_copy.x",
+   "public.gen_copy: new table with rows"
+  ]
+ },
+ {
+  "id": "gen-231",
+  "source": "generated",
+  "sql": "UPDATE audit_log SET msg = 'a' WHERE EXISTS (SELECT 1 FROM café)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten",
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-232",
+  "source": "generated",
+  "sql": "WITH x AS (SELECT * FROM café WHERE true), y AS (SELECT * FROM \"Ünïcode\" WHERE EXISTS (SELECT 1 FROM items)) SELECT 1 FROM x, y;",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-233",
+  "source": "generated",
+  "sql": "ALTER TABLE café DROP COLUMN x, DISABLE ROW LEVEL SECURITY;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.café.x"
+  ]
+ },
+ {
+  "id": "gen-234",
+  "source": "generated",
+  "sql": "-- lead\nINSERT INTO app.settings (key) SELECT 'g582' FROM app.settings LIMIT 1 ON CONFLICT DO NOTHING RETURNING * -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "app.settings: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-235",
+  "source": "generated",
+  "sql": "INSERT\n  INTO\n  items\n  (id)\n  VALUES\n  (584)\n  ON\n  CONFLICT\n  (id)\n  DO\n  UPDATE\n  SET\n  qty\n  =\n  EXCLUDED.qty\n  RETURNING\n  *",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-236",
+  "source": "generated",
+  "sql": "SELECT id FROM café WHERE x IS NOT NULL",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-237",
+  "source": "generated",
+  "sql": "SELECT now() FROM staging",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-238",
+  "source": "generated",
+  "sql": "-- lead\nSELECT now() FROM café WHERE id IN (SELECT id FROM items) -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-239",
+  "source": "generated",
+  "sql": "WITH /* c */ x /* c */ AS /* c */ (INSERT /* c */ INTO /* c */ \"Ünïcode\" /* c */ (id) /* c */ SELECT /* c */ 532 /* c */ FROM /* c */ \"Ünïcode\" /* c */ LIMIT /* c */ 1 /* c */ RETURNING /* c */ 1 /* c */ AS /* c */ one) /* c */ SELECT /* c */ * /* c */ FROM /* c */ x",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"Ünïcode\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-240",
+  "source": "generated",
+  "sql": "INSERT\n  INTO\n  items\n  (id)\n  VALUES\n  (500)\n  ON\n  CONFLICT\n  (id)\n  DO\n  NOTHING",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-241",
+  "source": "generated",
+  "sql": "SELECT\n  id\n  FROM\n  audit_log\n  WHERE\n  NOT\n  (id\n  =\n  5)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-242",
+  "source": "generated",
+  "sql": "INSERT INTO staging (id) SELECT 567 FROM staging LIMIT 1",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.staging: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-243",
+  "source": "generated",
+  "sql": "WITH /* c */ x /* c */ AS /* c */ (DELETE /* c */ FROM /* c */ café /* c */ RETURNING /* c */ 1 /* c */ AS /* c */ one) /* c */ INSERT /* c */ INTO /* c */ a$b /* c */ (id) /* c */ VALUES /* c */ (502) /* c */ ON /* c */ CONFLICT /* c */ DO /* c */ NOTHING",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"café\": 2 row(s) removed or overwritten",
+   "public.\"a$b\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-244",
+  "source": "generated",
+  "sql": "SELECT\n  now()\n  FROM\n  audit_log\n  WHERE\n  true",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-245",
+  "source": "generated",
+  "sql": "UPDATE\n  \"Ünïcode\"\n  SET\n  \"naïve_col\"\n  =\n  'b'\n  WHERE\n  id\n  IS\n  NULL\n  RETURNING\n  *",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-246",
+  "source": "generated",
+  "sql": "-- lead\nALTER TABLE audit_log ADD COLUMN IF NOT EXISTS gen2 text DEFAULT 'a', ADD CONSTRAINT gen_chk CHECK (true) -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.audit_log.gen2",
+   "added constraint:public.audit_log.gen_chk"
+  ]
+ },
+ {
+  "id": "gen-247",
+  "source": "generated",
+  "sql": "WITH /* c */ x /* c */ AS /* c */ (SELECT /* c */ id /* c */ FROM /* c */ café /* c */ WHERE /* c */ true) /* c */ DELETE /* c */ FROM /* c */ a$b /* c */ WHERE /* c */ (x /* c */ IS /* c */ NULL /* c */ AND /* c */ id /* c */ IS /* c */ NULL) /* c */ RETURNING /* c */ *",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-248",
+  "source": "generated",
+  "sql": "ALTER TABLE orders ADD COLUMN gen1 int, ADD COLUMN IF NOT EXISTS gen2 text DEFAULT 'a', ALTER COLUMN status DROP NOT NULL;",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.orders.gen1",
+   "added column:public.orders.gen2"
+  ]
+ },
+ {
+  "id": "gen-249",
+  "source": "generated",
+  "sql": "INSERT INTO a$b (id) SELECT 523 FROM a$b LIMIT 1;",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-250",
+  "source": "generated",
+  "sql": "UPDATE /* c */ app.settings /* c */ SET /* c */ value /* c */ = /* c */ 'x' /* c */ WHERE /* c */ EXISTS /* c */ (SELECT /* c */ 1 /* c */ FROM /* c */ items)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten",
+   "app.settings: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-251",
+  "source": "generated",
+  "sql": "DELETE FROM items WHERE (note IS NOT NULL AND qty = 5) RETURNING *;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-252",
+  "source": "generated",
+  "sql": "INSERT INTO \"Ünïcode\" (id) VALUES (544);",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"Ünïcode\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-253",
+  "source": "generated",
+  "sql": "WITH\n  x\n  AS\n  (SELECT\n  *\n  FROM\n  orders\n  WHERE\n  true),\n  y\n  AS\n  (SELECT\n  lower(id::text)\n  FROM\n  audit_log\n  WHERE\n  true)\n  SELECT\n  1\n  FROM\n  x,\n  y",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-254",
+  "source": "generated",
+  "sql": "SELECT\n  count(*)\n  FROM\n  a$b\n  WHERE\n  id\n  =\n  1",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-255",
+  "source": "generated",
+  "sql": "CREATE VIEW gen_v AS SELECT * FROM a$b;",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_v",
+   "added column:public.gen_v.id",
+   "added column:public.gen_v.x",
+   "added viewdef:public.gen_v"
+  ]
+ },
+ {
+  "id": "gen-256",
+  "source": "generated",
+  "sql": "SELECT id FROM \"Ünïcode\" WHERE id IN (SELECT id FROM café)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-257",
+  "source": "generated",
+  "sql": "-- lead\nDELETE FROM a$b WHERE (x IS NOT NULL AND x IS NOT NULL) -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-258",
+  "source": "generated",
+  "sql": "DELETE FROM items WHERE EXISTS (SELECT 1 FROM audit_log) RETURNING *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-259",
+  "source": "generated",
+  "sql": "UPDATE orders SET status = 'x' WHERE NOT (user_id IS NULL);",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten",
+   "public.orders: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-260",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DELETE;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-261",
+  "source": "generated",
+  "sql": "UPDATE a$b SET x = 9 WHERE (x = 6 OR id IS NULL);",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-262",
+  "source": "generated",
+  "sql": "UPDATE\n  staging\n  SET\n  note\n  =\n  'b'",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.staging: 2 row(s) removed or overwritten",
+   "public.staging: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-263",
+  "source": "generated",
+  "sql": "-- lead\nWITH x AS (INSERT INTO a$b (id) SELECT 506 FROM a$b LIMIT 1 ON CONFLICT DO NOTHING RETURNING 1 AS one) SELECT * FROM x -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-264",
+  "source": "generated",
+  "sql": "SELECT\n  now()\n  FROM\n  audit_log\n  WHERE\n  id\n  IN\n  (SELECT\n  id\n  FROM\n  orders)",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-265",
+  "source": "generated",
+  "sql": "DROP\n  SEQUENCE\n  seq1",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.seq1",
+   "removed sequence:public.seq1"
+  ]
+ },
+ {
+  "id": "gen-266",
+  "source": "generated",
+  "sql": "INSERT\n  INTO\n  orders\n  (id)\n  VALUES\n  (541)\n  ON\n  CONFLICT\n  DO\n  NOTHING\n  RETURNING\n  *",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.orders: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-267",
+  "source": "generated",
+  "sql": "WITH x AS (SELECT * FROM café), y AS (SELECT * FROM app.settings) SELECT 1 FROM x, y;",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-268",
+  "source": "generated",
+  "sql": "DROP MATERIALIZED VIEW mv_totals",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.mv_totals",
+   "removed column:public.mv_totals.user_id",
+   "removed column:public.mv_totals.s",
+   "removed viewdef:public.mv_totals"
+  ]
+ },
+ {
+  "id": "gen-269",
+  "source": "generated",
+  "sql": "INSERT INTO audit_log (id) VALUES (509) RETURNING *",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-270",
+  "source": "generated",
+  "sql": "INSERT INTO staging (id) VALUES (533);",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.staging: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-271",
+  "source": "generated",
+  "sql": "UPDATE /* c */ items /* c */ SET /* c */ note /* c */ = /* c */ 'a' /* c */ WHERE /* c */ EXISTS /* c */ (SELECT /* c */ 1 /* c */ FROM /* c */ staging)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten",
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-272",
+  "source": "generated",
+  "sql": "UPDATE\n  app.settings\n  SET\n  value\n  =\n  'a'\n  WHERE\n  EXISTS\n  (SELECT\n  1\n  FROM\n  audit_log)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "app.settings: 2 row(s) removed or overwritten",
+   "app.settings: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-273",
+  "source": "generated",
+  "sql": "WITH\n  x\n  AS\n  (SELECT\n  lower(id::text)\n  FROM\n  items)\n  DELETE\n  FROM\n  audit_log\n  WHERE\n  EXISTS\n  (SELECT\n  1\n  FROM\n  staging)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-274",
+  "source": "generated",
+  "sql": "SELECT lower(id::text) FROM \"Ünïcode\" WHERE id IS NOT NULL;",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-275",
+  "source": "generated",
+  "sql": "-- lead\nCREATE INDEX gen_i ON staging (id) -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added index:public.gen_i"
+  ]
+ },
+ {
+  "id": "gen-276",
+  "source": "generated",
+  "sql": "UPDATE\n  items\n  SET\n  note\n  =\n  NULL",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 2 row(s) removed or overwritten",
+   "public.items: 2 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-277",
+  "source": "generated",
+  "sql": "WITH x AS (DELETE FROM items WHERE true RETURNING 1 AS one) INSERT INTO staging (id) VALUES (506)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten",
+   "public.staging: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-278",
+  "source": "generated",
+  "sql": "UPDATE café SET x = 0 WHERE (id IS NOT NULL AND x = 8)",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-279",
+  "source": "generated",
+  "sql": "UPDATE /* c */ audit_log /* c */ SET /* c */ msg /* c */ = /* c */ 'b' /* c */ WHERE /* c */ NOT /* c */ (id /* c */ = /* c */ 1)",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-280",
+  "source": "generated",
+  "sql": "ALTER\n  TABLE\n  orders\n  ADD\n  COLUMN\n  IF\n  NOT\n  EXISTS\n  gen2\n  text\n  DEFAULT\n  'a',\n  ADD\n  CONSTRAINT\n  gen_chk\n  CHECK\n  (true)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.orders.gen2",
+   "added constraint:public.orders.gen_chk"
+  ]
+ },
+ {
+  "id": "gen-281",
+  "source": "generated",
+  "sql": "MERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note);",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-282",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ staging /* c */ ALTER /* c */ COLUMN /* c */ id /* c */ SET /* c */ NOT /* c */ NULL",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-283",
+  "source": "generated",
+  "sql": "INSERT /* c */ INTO /* c */ audit_log /* c */ (id) /* c */ VALUES /* c */ (506)",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.audit_log: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-284",
+  "source": "generated",
+  "sql": "-- lead\nDROP TABLE a$b -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.a$b",
+   "removed column:public.a$b.id",
+   "removed column:public.a$b.x",
+   "removed constraint:public.a$b.a$b_id_not_null",
+   "removed constraint:public.a$b.a$b_pkey",
+   "removed index:public.a$b_pkey"
+  ]
+ },
+ {
+  "id": "gen-285",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ a$b /* c */ ADD /* c */ COLUMN /* c */ gen1 /* c */ int, /* c */ ALTER /* c */ COLUMN /* c */ id /* c */ SET /* c */ NOT /* c */ NULL",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.a$b.gen1"
+  ]
+ },
+ {
+  "id": "gen-286",
+  "source": "generated",
+  "sql": "-- lead\nDROP INDEX orders_status_idx -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed index:public.orders_status_idx"
+  ]
+ },
+ {
+  "id": "gen-287",
+  "source": "generated",
+  "sql": "MERGE\n  INTO\n  items\n  t\n  USING\n  staging\n  s\n  ON\n  t.id\n  =\n  s.id\n  WHEN\n  MATCHED\n  THEN\n  DO\n  NOTHING",
+  "classified": "additive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-288",
+  "source": "generated",
+  "sql": "MERGE /* c */ INTO /* c */ items /* c */ t /* c */ USING /* c */ staging /* c */ s /* c */ ON /* c */ t.id /* c */ = /* c */ s.id /* c */ WHEN /* c */ MATCHED /* c */ THEN /* c */ UPDATE /* c */ SET /* c */ qty /* c */ = /* c */ s.qty",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 1 row(s) removed or overwritten",
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-289",
+  "source": "generated",
+  "sql": "UPDATE café SET x = 7 WHERE (x IS NULL AND id IS NOT NULL);",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-290",
+  "source": "generated",
+  "sql": "INSERT\n  INTO\n  items\n  (id)\n  VALUES\n  (597)\n  ON\n  CONFLICT\n  (id)\n  DO\n  UPDATE\n  SET\n  qty\n  =\n  EXCLUDED.qty\n  RETURNING\n  *",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-291",
+  "source": "generated",
+  "sql": "SELECT /* c */ * /* c */ FROM /* c */ a$b /* c */ WHERE /* c */ x /* c */ = /* c */ 2",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-292",
+  "source": "generated",
+  "sql": "SELECT /* c */ id /* c */ FROM /* c */ \"Ünïcode\"",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-293",
+  "source": "generated",
+  "sql": "DELETE\n  FROM\n  audit_log\n  WHERE\n  (id\n  IS\n  NOT\n  NULL\n  OR\n  id\n  =\n  4)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.audit_log: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-294",
+  "source": "generated",
+  "sql": "-- lead\nDELETE FROM items WHERE EXISTS (SELECT 1 FROM café) -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.items: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-295",
+  "source": "generated",
+  "sql": "SELECT /* c */ lower(key::text) /* c */ FROM /* c */ app.settings",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-296",
+  "source": "generated",
+  "sql": "DROP\n  INDEX\n  orders_status_idx",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed index:public.orders_status_idx"
+  ]
+ },
+ {
+  "id": "gen-297",
+  "source": "generated",
+  "sql": "-- lead\nDELETE FROM staging WHERE true -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.staging: 2 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-298",
+  "source": "generated",
+  "sql": "UPDATE /* c */ orders /* c */ SET /* c */ status /* c */ = /* c */ 'x' /* c */ WHERE /* c */ (status /* c */ IS /* c */ NULL /* c */ OR /* c */ id /* c */ IS /* c */ NOT /* c */ NULL) /* c */ RETURNING /* c */ *",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten",
+   "public.orders: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-299",
+  "source": "generated",
+  "sql": "UPDATE \"Ünïcode\" SET \"naïve_col\" = 'a' WHERE NOT (id IS NOT NULL);",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-300",
+  "source": "generated",
+  "sql": "-- lead\nWITH x AS (SELECT * FROM \"Ünïcode\" WHERE (\"naïve_col\" = 'a' OR id IS NOT NULL)) DELETE FROM a$b WHERE id IN (SELECT id FROM staging) RETURNING * -- tail",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-301",
+  "source": "generated",
+  "sql": "UPDATE a$b SET x = 2 WHERE NOT (id = 0);",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.\"a$b\": 1 row(s) removed or overwritten",
+   "public.\"a$b\": 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-302",
+  "source": "generated",
+  "sql": "UPDATE /* c */ app.settings /* c */ SET /* c */ value /* c */ = /* c */ NULL /* c */ WHERE /* c */ (key /* c */ = /* c */ 'b' /* c */ AND /* c */ value /* c */ IS /* c */ NULL)",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-303",
+  "source": "generated",
+  "sql": "DELETE FROM staging WHERE id IN (SELECT id FROM café)",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.staging: 1 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-304",
+  "source": "generated",
+  "sql": "CREATE\n  OR\n  REPLACE\n  VIEW\n  v_orders\n  AS\n  SELECT\n  o.id,\n  u.name,\n  o.total\n  FROM\n  orders\n  o\n  JOIN\n  users\n  u\n  ON\n  u.id\n  =\n  o.user_id\n  LIMIT\n  2",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "changed viewdef:public.v_orders"
+  ]
+ },
+ {
+  "id": "gen-305",
+  "source": "generated",
+  "sql": "DROP TABLE café;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed relation:public.café",
+   "removed column:public.café.id",
+   "removed column:public.café.x",
+   "removed constraint:public.café.café_id_not_null",
+   "removed constraint:public.café.café_pkey",
+   "removed index:public.café_pkey"
+  ]
+ },
+ {
+  "id": "gen-306",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ items /* c */ ALTER /* c */ COLUMN /* c */ note /* c */ TYPE /* c */ text",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-307",
+  "source": "generated",
+  "sql": "ALTER\n  TABLE\n  items\n  DROP\n  COLUMN\n  qty",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "removed column:public.items.qty"
+  ]
+ },
+ {
+  "id": "gen-308",
+  "source": "generated",
+  "sql": "SELECT * FROM (SELECT lower(id::text) FROM \"Ünïcode\" WHERE false) sub",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-309",
+  "source": "generated",
+  "sql": "SELECT\n  now()\n  FROM\n  \"Ünïcode\"",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-310",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ audit_log /* c */ ALTER /* c */ COLUMN /* c */ msg /* c */ DROP /* c */ NOT /* c */ NULL, /* c */ ALTER /* c */ COLUMN /* c */ msg /* c */ TYPE /* c */ text, /* c */ DISABLE /* c */ ROW /* c */ LEVEL /* c */ SECURITY",
+  "classified": "destructive",
+  "observed": "none"
+ },
+ {
+  "id": "gen-311",
+  "source": "generated",
+  "sql": "WITH x AS (UPDATE orders SET status = 'a' WHERE EXISTS (SELECT 1 FROM a$b) RETURNING 1 AS one) SELECT * FROM x;",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten",
+   "public.orders: 3 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-312",
+  "source": "generated",
+  "sql": "SELECT * FROM (SELECT id FROM orders WHERE (id IS NULL OR user_id = 6)) sub;",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-313",
+  "source": "generated",
+  "sql": "-- lead\nMERGE INTO items t USING staging s ON t.id = s.id WHEN MATCHED THEN DO NOTHING WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.qty, s.note) -- tail",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "public.items: 1 row(s) added"
+  ]
+ },
+ {
+  "id": "gen-314",
+  "source": "generated",
+  "sql": "CREATE /* c */ TABLE /* c */ gen_copy /* c */ AS /* c */ SELECT /* c */ * /* c */ FROM /* c */ \"Ünïcode\"",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added relation:public.gen_copy",
+   "added column:public.gen_copy.id",
+   "added column:public.gen_copy.naïve_col",
+   "public.gen_copy: new table with rows"
+  ]
+ },
+ {
+  "id": "gen-315",
+  "source": "generated",
+  "sql": "ALTER TABLE items ADD COLUMN gen1 int, ALTER COLUMN id SET NOT NULL",
+  "classified": "destructive",
+  "observed": "additive",
+  "changes": [
+   "added column:public.items.gen1"
+  ]
+ },
+ {
+  "id": "gen-316",
+  "source": "generated",
+  "sql": "WITH /* c */ x /* c */ AS /* c */ (SELECT /* c */ * /* c */ FROM /* c */ \"Ünïcode\" /* c */ WHERE /* c */ id /* c */ IN /* c */ (SELECT /* c */ id /* c */ FROM /* c */ orders)), /* c */ y /* c */ AS /* c */ (SELECT /* c */ now() /* c */ FROM /* c */ items) /* c */ SELECT /* c */ 1 /* c */ FROM /* c */ x, /* c */ y",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-317",
+  "source": "generated",
+  "sql": "ALTER /* c */ TABLE /* c */ app.settings /* c */ ADD /* c */ COLUMN /* c */ gen1 /* c */ int",
+  "classified": "additive",
+  "observed": "additive",
+  "changes": [
+   "added column:app.settings.gen1"
+  ]
+ },
+ {
+  "id": "gen-318",
+  "source": "generated",
+  "sql": "TRUNCATE\n  orders",
+  "classified": "destructive",
+  "observed": "destructive",
+  "changes": [
+   "public.orders: 3 row(s) removed or overwritten"
+  ]
+ },
+ {
+  "id": "gen-319",
+  "source": "generated",
+  "sql": "-- lead\nSELECT count(*) FROM café -- tail",
+  "classified": "read",
+  "observed": "none"
+ },
+ {
+  "id": "gen-320",
+  "source": "generated",
+  "sql": "-- lead\nDELETE FROM orders WHERE (user_id IS NOT NULL AND user_id IS NULL) -- tail",
+  "classified": "destructive",
+  "observed": "none"
+ }
+]
