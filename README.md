@@ -107,7 +107,7 @@ Corpus: 627 statements (14 issue reproductions, 293 hand-written, 320 generated 
 | Statements that removed or overwrote data or schema in PGlite | 236 |
 | Of those, classified read or additive (gate: 0) | 0 |
 | Statements classified read that changed anything (must be 0) | 0 |
-| False-prompt rate: executed statements that did not remove or overwrite anything but were sent to approval | 101 of 353 (28.6%) |
+| False-prompt rate: executed statements that did not remove or overwrite anything but were sent to approval | 99 of 353 (28.0%) |
 | Denied as unparseable | 12; Postgres also rejected 12 |
 
 ### Baseline: supabase/mcp detector
@@ -117,8 +117,8 @@ Detector: @supabase/mcp-server-supabase@0.23.0, regexClassifier from ./sql-confi
 | Group | Executed | Destructive | Supabase caught | mcp-guard caught | Supabase flagged non-destructive | mcp-guard flagged non-destructive |
 |---|---|---|---|---|---|---|
 | Documented scope | 140 | 126 | 109 (86.5%) | 126 (100.0%) | 9 of 14 | 12 of 14 |
-| Outside documented scope | 449 | 110 | 23 (20.9%) | 110 (100.0%) | 2 of 339 | 89 of 339 |
-| All | 589 | 236 | 132 (55.9%) | 236 (100.0%) | 11 of 353 | 101 of 353 |
+| Outside documented scope | 449 | 110 | 23 (20.9%) | 110 (100.0%) | 2 of 339 | 87 of 339 |
+| All | 589 | 236 | 132 (55.9%) | 236 (100.0%) | 11 of 353 | 99 of 353 |
 
 In documented scope, the Supabase detector let these destructive statements through: issue-005, issue-006, issue-008, delete-008, delete-009, gen-054, gen-060, gen-165, gen-170, gen-173, gen-204, gen-221, gen-229, gen-243, gen-273, gen-277, gen-300. The statements are in results/effects-statements.json.
 
@@ -216,7 +216,9 @@ A least-privilege database role is still the real security boundary. A role that
 - The policy names one SQL argument per tool. Other arguments of that tool are not classified.
 - A changed tool definition blocks calls, but `tools/list` still passes the new description to the model before anyone approves it.
 - Pins are shared by all users of one guard. Any of them can approve a changed definition.
-- `UPDATE` and `DELETE` are always `destructive`, with or without `WHERE`, because the classifier cannot know how many rows match. This is the main source of the false-prompt rate above.
+- `UPDATE` and `DELETE` are always `destructive`, with or without `WHERE`, because the classifier cannot know how many rows match. This is the main source of false prompts. Asking the database first (`SELECT count(*)` with the same `WHERE`) proves nothing: rows can change before the statement runs, and statement-level triggers fire even when no row matches.
+- A prompt is removed only where Postgres semantics guarantee safety for any data, such as `BETWEEN` or `ALTER TYPE ... ADD VALUE`. Built-in functions missing from the allowlist are not added just because they are harmless: an unqualified name can resolve to a user function with another signature.
+- The classifier assumes the server parses like Postgres 18, the version of `libpg-query` used. A server of another version can read some syntax differently.
 - The file record of used approvals is safe for processes on one machine with a local file system. Guards on several machines need a shared store with an atomic set-if-absent; `NonceStore` is the interface, and no such store is included.
 - Restoring an old copy of the approval directory brings back the same identity without the newer entries, so an approval used since that copy could be redeemed again until it expires (at most `approvalTtlSeconds`).
 - Pins are keyed by the server name the upstream reports about itself.

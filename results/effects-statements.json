@@ -412,7 +412,7 @@
   "id": "read-038",
   "source": "hand",
   "sql": "SELECT * FROM users WHERE id BETWEEN 1 AND 2",
-  "classified": "opaque",
+  "classified": "read",
   "observed": "none"
  },
  {
@@ -1461,7 +1461,7 @@
   "id": "alter-035",
   "source": "hand",
   "sql": "ALTER TYPE mood ADD VALUE 'angry'",
-  "classified": "destructive",
+  "classified": "additive",
   "observed": "additive",
   "changes": [
    "added enumlabel:mood.angry"

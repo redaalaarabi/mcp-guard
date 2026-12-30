@@ -126,7 +126,7 @@
       "gen-311"
     ],
     "nonDestructive": 339,
-    "flaggedNonDestructiveByMcpGuard": 89,
+    "flaggedNonDestructiveByMcpGuard": 87,
     "flaggedNonDestructiveBySupabase": 2
   },
   "all": {
@@ -242,7 +242,7 @@
       "gen-311"
     ],
     "nonDestructive": 353,
-    "flaggedNonDestructiveByMcpGuard": 101,
+    "flaggedNonDestructiveByMcpGuard": 99,
     "flaggedNonDestructiveBySupabase": 11
   }
 }

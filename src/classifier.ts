@@ -145,6 +145,12 @@ const SAFE_OPCLASSES = new Set(['text_pattern_ops', 'varchar_pattern_ops', 'bpch
 const SAFE_ACCESS_METHODS = new Set(['heap', 'btree', 'hash', 'gin', 'gist', 'spgist', 'brin']);
 const SAFE_SAMPLE_METHODS = new Set(['bernoulli', 'system']);
 
+/**
+ * Functions the grammar writes for LIKE ... ESCAPE, SIMILAR TO and NORMALIZE. Accepted only when
+ * qualified with pg_catalog, so they cannot resolve to anything but the built-in.
+ */
+const SAFE_PG_CATALOG_ONLY = new Set(['like_escape', 'similar_to_escape', 'normalize', 'is_normalized']);
+
 const SAFE_SET_VARIABLES = new Set([
   'timezone', 'datestyle', 'intervalstyle', 'statement_timeout', 'lock_timeout',
   'idle_in_transaction_session_timeout', 'application_name', 'extra_float_digits',
@@ -214,7 +220,8 @@ function checkFunction(body: Obj, acc: Acc): void {
   const names = strings(body.funcname);
   const name = names[names.length - 1] ?? '';
   const qualified = names.length > 1;
-  if (names.length > 2 || (qualified && names[0] !== 'pg_catalog') || !SAFE_FUNCTIONS.has(name)) {
+  const allowed = SAFE_FUNCTIONS.has(name) || (qualified && SAFE_PG_CATALOG_ONLY.has(name));
+  if (names.length > 2 || (qualified && names[0] !== 'pg_catalog') || !allowed) {
     unlisted(acc, `function not on the allowlist: ${names.join('.')}`);
   }
 }
@@ -226,6 +233,8 @@ function checkOperator(list: Json | undefined, acc: Acc): void {
     unlisted(acc, `operator not on the allowlist: ${names.join('.')}`);
   }
 }
+
+const BETWEEN_KINDS = new Set(['AEXPR_BETWEEN', 'AEXPR_NOT_BETWEEN', 'AEXPR_BETWEEN_SYM', 'AEXPR_NOT_BETWEEN_SYM']);
 
 /** A name that must be unqualified or in pg_catalog, and in `allowed`. */
 function checkName(kind: string, list: Json | undefined, allowed: Set<string>, acc: Acc): void {
@@ -322,6 +331,11 @@ function statementRule(type: string, body: Obj, acc: Acc): 'walk' | 'stop' {
     }
     return 'walk';
   }
+  // ADD VALUE adds a label. With oldVal it renames one, which is destructive below.
+  if (type === 'AlterEnumStmt' && body.oldVal === undefined) {
+    note(acc, 'additive', 'ALTER TYPE ADD VALUE adds a label to an enum');
+    return 'walk';
+  }
   if (DESTRUCTIVE_STATEMENTS.has(type)) {
     note(acc, 'destructive', DESCRIBE[type] ?? `${type} changes an existing object`);
     return 'walk';
@@ -402,7 +416,10 @@ function walk(value: Json, acc: Acc): void {
     const [type, body] = node;
     checkFields(body, acc);
     if (type === 'FuncCall') checkFunction(body, acc);
-    else if (type === 'A_Expr') checkOperator(body.name, acc);
+    else if (type === 'A_Expr') {
+      // For the BETWEEN forms, "name" holds the keyword. They use >= and <=, which are allowlisted.
+      if (!BETWEEN_KINDS.has(String(body.kind))) checkOperator(body.name, acc);
+    }
     else if (type === 'TypeName') checkType(body, acc);
     else if (type === 'RangeTableSample') checkName('TABLESAMPLE method', body.method, SAFE_SAMPLE_METHODS, acc);
     else if (STATEMENT_NODES.has(type)) {
